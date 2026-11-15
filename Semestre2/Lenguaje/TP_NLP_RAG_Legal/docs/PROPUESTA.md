@@ -1,0 +1,81 @@
+# Propuesta de tema — TP NLP (UP 2026)
+
+**Formulario:** https://forms.gle/2qvU3mEoU7vo8Jvx6  
+**Fecha límite de propuesta:** 17/11/2026 · 23:59 (AR)  
+**Entrega final:** 8/12/2026
+
+> Jesús completa legajo y envía el formulario. Este archivo es el texto de respaldo.
+
+---
+
+## Identificación
+
+| Campo | Valor |
+|---|---|
+| Integrante | Jesús Medina |
+| Correo | jesusmedina1229@gmail.com |
+| Legajo | *(completar en el formulario)* |
+| Modalidad de equipo | Individual |
+
+---
+
+## Problema
+
+| Campo | Valor |
+|---|---|
+| **Línea temática** | **7. Sistema RAG y evaluación de recuperación** |
+| **Modalidad** | **A. Implementación** |
+| **Pregunta verificable** | ¿BM25 o recuperación densa recupera mejor artículos relevantes para preguntas ciudadanas en español sobre un corpus legal acotado (Ley 24.240 y su reglamentación)? |
+| **Usuarios** | Ciudadanos / estudiantes que buscan el artículo aplicable, no un abogado sustituto |
+| **Entradas** | Pregunta en lenguaje natural |
+| **Salidas** | Top-k artículos con score, norma, número de artículo y enlace a fuente oficial |
+| **Criterio de éxito** | Tabla Recall@k y MRR (k∈{1,3,5,10}) comparando BM25 vs dense sobre el mismo set de consultas anotadas; buscador local reproducible |
+
+### Alcance
+
+- Corpus: **Ley 24.240** (texto actualizado InfoLEG) + **Decreto 1798/94** + glosario propio.
+- Unidad recuperada: **artículo**.
+- Idioma: español (Argentina).
+- Hosting: **local** (Streamlit). Sin cloud obligatorio.
+- Disclaimer: no es asesoramiento jurídico.
+
+---
+
+## Datos y método
+
+| Aspecto | Plan |
+|---|---|
+| Origen | InfoLEG / argentina.gob.ar (público) |
+| Baseline | BM25 sobre artículos |
+| Alternativa | Embeddings densos (`sentence-transformers`) + similitud coseno |
+| Plus (si hay tiempo) | Fusión RRF (inspirada en NirDiamant/RAG_Techniques · fusion_retrieval) |
+| Técnicas de referencia | [NirDiamant/RAG_Techniques](https://github.com/NirDiamant/RAG_Techniques): simple_rag, contextual headers, fusion_retrieval, reliable_rag |
+
+---
+
+## Evaluación
+
+- 30–50 consultas en español con qrels (relevancia binaria artículo–consulta).
+- Métricas: **Recall@k**, **MRR**.
+- Mismo test para baseline y alternativa.
+- ≥5 errores / casos límite comentados.
+- Partición: consultas fijas de evaluación (no filtración).
+
+---
+
+## Producto
+
+App Streamlit local: buscar · comparar BM25 vs dense · (opcional) respuesta extractiva con citas · pestaña de métricas.
+
+---
+
+## Recursos
+
+Python 3, `rank_bm25`, `sentence-transformers` (CPU), Streamlit. Sin API de pago obligatoria.
+
+---
+
+## Dudas para la cátedra (si hace falta)
+
+1. ¿Corpus solo con 2 normas oficiales + glosario es suficiente para el alcance?
+2. ¿La fusión RRF cuenta como “alternativa” o debe reportarse aparte del par BM25 vs dense?

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plan Sombra — análisis NLP para compartir</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --ink: #1c1a16;
+      --muted: #5c574e;
+      --line: #d9d3c6;
+      --card: #fffdf8;
+      --accent: #1f4d4a;
+      --warn: #8a4b12;
+      --bad: #7a2e2e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 18px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header, main, footer { max-width: 920px; margin: 0 auto; padding: 24px 20px; }
+    header { padding-top: 40px; }
+    h1, h2, h3 { font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+    h1 { font-size: 2rem; margin: 0 0 8px; }
+    h2 { font-size: 1.35rem; margin: 40px 0 12px; color: var(--accent); }
+    h3 { font-size: 1.05rem; margin: 20px 0 8px; }
+    p, li { color: var(--ink); }
+    .kicker { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .lede { font-size: 1.15rem; max-width: 42em; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+    .stat, .card, table { background: var(--card); border: 1px solid var(--line); }
+    .stat { padding: 14px 12px; }
+    .stat b { display: block; font-size: 1.6rem; }
+    .stat span { color: var(--muted); font-size: 0.8rem; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .card { padding: 14px 16px; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--bad); }
+    .quote { font-style: italic; }
+    footer { color: var(--muted); font-size: 0.85rem; }
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      body { font-size: 16px; }
+    }
+    @media print {
+      body { background: white; }
+      .stat, .card, table { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Universidad de Palermo · NLP · actividad del campus</p>
+    <h1>Plan Sombra: el documento no tiene un solo sentimiento</h1>
+    <p class="lede">
+      Analizamos la noticia compartida con un pipeline clásico (tokens, entidades,
+      citas, léxico). La parte fácil son los hechos. La parte difícil es la postura
+      por actor y las condiciones temporales.
+    </p>
+  </header>
+  <main>
+    <div class="stats">
+      <div class="stat"><b>15</b><span>oraciones</span></div>
+      <div class="stat"><b>236</b><span>tokens · 151 tipos</span></div>
+      <div class="stat"><b>7</b><span>actores mencionados</span></div>
+      <div class="stat"><b>5+1</b><span>citas de habla + scare quote</span></div>
+    </div>
+
+    <h2>1. Qué se puede analizar</h2>
+    <table>
+      <thead>
+        <tr><th>Tarea</th><th>Pregunta</th><th>En este texto</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Postura por actor</td><td>¿Quién apoya, condiciona u objeta?</td><td>Difícil: apoyo y crítica en la misma cita</td></tr>
+        <tr><td>Extracción de información</td><td>¿Qué, cuánto, quién, bajo qué condición?</td><td>Números fáciles; el “antes” no</td></tr>
+        <tr><td>Atribución de citas</td><td>¿Qué comillas son de quién?</td><td>«», “” y "" + comillas irónicas</td></tr>
+        <tr><td>Discurso</td><td>¿Cómo se arma el contraste?</td><td>sin embargo / en cambio / por eso</td></tr>
+        <tr><td>Resumen</td><td>¿Condensar sin borrar el disenso?</td><td>Un resumen “positivo” falsea la nota</td></tr>
+        <tr><td>Búsqueda (si escala)</td><td>¿Notas que piden auditoría previa?</td><td>Útil en un corpus, no en un solo texto</td></tr>
+      </tbody>
+    </table>
+
+    <h2>2. Método elegido</h2>
+    <div class="card">
+      <p><strong>Tarea:</strong> hechos + postura por actor + polaridad léxica como baseline.</p>
+      <p><strong>Herramientas:</strong> Python 3, expresiones regulares, léxico mínimo, reglas de atribución. Script: <code>analisis_noticia.py</code>.</p>
+      <p><strong>Por qué no un LLM primero:</strong> resumiría bien y ocultaría dónde se rompe el pipeline. La clase pide definir el problema antes de elegir el modelo.</p>
+    </div>
+
+    <h2>3. Hechos extraídos</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Valor</th><th>Tipo</th></tr></thead>
+      <tbody>
+        <tr><td>Fecha</td><td>18 de octubre de 2026</td><td>hecho</td></tr>
+        <tr><td>Programa</td><td>Plan Sombra</td><td>hecho</td></tr>
+        <tr><td>Alcance</td><td>2 plazas nuevas + 3 escuelas públicas</td><td>hecho</td></tr>
+        <tr><td>Presupuesto / duración</td><td>120 millones de pesos · 6 meses</td><td>hecho</td></tr>
+        <tr><td>Medidas</td><td>Árboles y refugios</td><td>hecho</td></tr>
+        <tr><td>Condición municipal</td><td>Auditores externos + informe público y gratuito</td><td>compromiso</td></tr>
+        <tr><td>Pedido cooperativa</td><td>Revisión <em>antes de firmar</em> contratos</td><td>demanda</td></tr>
+        <tr><td>Pedido comerciantes</td><td>Veredas seguras</td><td>demanda</td></tr>
+      </tbody>
+    </table>
+
+    <h2>4. Voces y posturas</h2>
+    <table>
+      <thead><tr><th>Actor</th><th>Demanda</th><th>Tono</th></tr></thead>
+      <tbody>
+        <tr><td>Lucía Benítez (intendenta)</td><td>Ejecutar el plan; publicar el informe</td><td>Apoyo condicionado: necesaria, pero gradual</td></tr>
+        <tr><td>Municipalidad / gobierno</td><td>Etapa inicial; auditar antes de ampliar</td><td>Institucional; destaca la rapidez</td></tr>
+        <tr><td>Martín Rojas / Cooperativa Horizonte</td><td>Evaluación ambiental independiente</td><td class="warn">Valioso <em>aunque</em> el presupuesto es escaso</td></tr>
+        <tr><td>Ana Torres (Universidad del Río Azul)</td><td>Equidad y datos de mantenimiento</td><td>Cautela científica: no es rechazo</td></tr>
+        <tr><td>Comerciantes locales</td><td>Veredas seguras</td><td class="bad">Queja en otro eje (no habla de sombra)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>5. El baseline léxico falla en público (y eso es el hallazgo)</h2>
+    <div class="card">
+      <p class="quote">“El beneficio es valioso porque la sombra fresca mejora la espera, aunque el presupuesto es escaso”.</p>
+      <p>Score automático: <strong>+2 (positivo)</strong>. Hits: beneficio +1, valioso +1, mejora +1, escaso −1. Se pierde la concesión.</p>
+    </div>
+    <div class="card">
+      <p>Torres: ensayo “prometedor”, pero “advirtió” y “faltan datos” empujan a negativo. Su acto de habla es <em>pedir evidencia</em>, no oponerse al plan.</p>
+    </div>
+    <div class="card">
+      <p>“Evaluación independiente” recibe +1 por <em>independiente</em>. Es una demanda de control, no un elogio al plan.</p>
+    </div>
+    <div class="card">
+      <p><strong>Correferencia:</strong> “Lucía Benítez” + “Benítez” + “intendenta” = 6 alias crudos y 4 spans únicos. Sin resolver alias, los conteos mienten.</p>
+    </div>
+
+    <h2>6. Problemas no triviales</h2>
+    <ol>
+      <li><strong>Un label de documento es engañoso.</strong> Hay que puntuar por actor y por cláusula.</li>
+      <li><strong>Comillas irónicas.</strong> “milagrosa” no es cita de nadie: el narrador marca escepticismo.</li>
+      <li><strong>Tres sistemas de comillas</strong> («», “”, ""). Un extractor incompleto pierde a Benítez.</li>
+      <li><strong>Dos “antes” distintos.</strong> Auditar antes de ampliar ≠ revisar antes de firmar.</li>
+      <li><strong>Entidades inventadas.</strong> Puerto del Sauce / Río Azul no están en gazetteers. Sin normalizar tildes, “Río Azul” daba 0.</li>
+      <li><strong>No hay gold standard.</strong> Sin rúbrica de postura no se puede decir que un modelo acertó.</li>
+    </ol>
+
+    <h2>7. Conclusiones</h2>
+    <ol>
+      <li>La noticia es multi-voz. Clasificar “sentimiento del texto” es la tarea equivocada.</li>
+      <li>Los hechos (fecha, 120 M, 6 meses, 2 plazas, 3 escuelas) son el piso. El techo es quién obliga a qué y cuándo.</li>
+      <li>El léxico sirve como baseline precisamente porque sus errores se pueden mostrar.</li>
+      <li>Criterio de la materia: primero la tarea y cómo se evalúa; después regex, spaCy o un LLM.</li>
+      <li>Si esto escala al TP (corpus periodístico), el mismo esquema sirve: extraer compromisos, grafo de actores, anotar una muestra.</li>
+    </ol>
+  </main>
+  <footer>
+    Material para 20 minutos. Reproducir: <code>python3 analisis_noticia.py</code>.
+    Resultados: <code>resultados_analisis.json</code>. Texto: <code>noticia.txt</code>.
+  </footer>
+</body>
+</html>

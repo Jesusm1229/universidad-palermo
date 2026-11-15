@@ -1,0 +1,11 @@
+pandas
+numpy
+pyarrow
+requests
+matplotlib
+psutil
+pyspark
+jupyter
+notebook
+ipykernel
+nbconvert

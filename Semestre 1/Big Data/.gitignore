@@ -1,0 +1,25 @@
+# Python environments
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# Copyrighted textbooks (keep class PDFs and notebooks)
+Bibliografía/Advanced Analytics with PySpark*.pdf
+Bibliografía/Spark The Definitive Guide*.pdf
+
+# Clase 5 bulk datasets (too large for GitHub; keep local)
+Clase 5/Data/
+
+# Clase 8 / Proyecto final — dataset masivo (mantener local)
+Clase 8/data/
+Clase 8/**/*.parquet
+Clase 8/**/US_Accidents_March23.csv
+
+# LibreOffice lock files
+**/.~lock.*

@@ -1,0 +1,7 @@
+pyspark
+pandas
+numpy
+psutil
+jupyter
+notebook
+ipykernel

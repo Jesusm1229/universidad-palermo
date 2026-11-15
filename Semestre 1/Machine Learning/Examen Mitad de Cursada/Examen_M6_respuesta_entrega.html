@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Medina_Jesus_M6</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 12pt; line-height: 1.45; max-width: 720px; margin: 2cm auto; color: #111; }
+  h1 { font-size: 13pt; margin-bottom: 0.2em; }
+  .meta { margin-bottom: 1.2em; font-size: 11pt; }
+  h2 { font-size: 12pt; margin-top: 1.3em; margin-bottom: 0.5em; }
+  .eq { margin: 0.75em 0; padding: 0.5em 0.75em; background: #f4f4f4; border-left: 3px solid #333; font-size: 12.5pt; }
+  .eq .tag { float: right; color: #555; font-size: 11pt; }
+  .eq .hint { display: block; clear: both; font-size: 10pt; color: #555; margin-top: 0.3em; }
+  p { text-align: justify; margin: 0.75em 0; }
+  .note { font-size: 10pt; color: #555; font-style: italic; }
+  pre { background: #f4f4f4; padding: 0.8em 1em; border-left: 3px solid #333; overflow-x: auto; font-size: 10pt; line-height: 1.35; }
+  code { font-family: Consolas, "Courier New", monospace; }
+</style>
+</head>
+<body>
+
+<h1>Examen mitad de cursada — Redes Neuronales y Deep Learning</h1>
+<p class="meta">Jesús Medina · C.I. 24225319</p>
+
+<h2>Respuesta</h2>
+
+<p>La parte de representación es la verdadera, pues el teorema garantiza que con una sola capa oculta lo suficientemente ancha y la activación adecuada hay pesos que aproximan cualquier función continua sobre un dominio acotado, y podemos relacionarlo con las RNN porque allí hay capacidad de representación. Sin embargo, indicar que LSTM y GRU son una complicación es falso, porque el teorema asegura la existencia de esos pesos, pero no garantiza que el descenso de gradiente los encuentre durante el entrenamiento. En clase lo vimos así con la RNN simple, que puede representar dependencias largas y el gradiente igual no las encuentra.</p>
+
+<p>Eso se fundamenta con (1) y (2). En el BPTT los pesos son la misma matriz en cada paso, y a k = 50 el gradiente ya casi no mueve parámetros. Por eso no alcanza con agregarle neuronas, porque hacer la capa más ancha no evita que ese producto U<sup>k</sup> se vaya a cero. LSTM aporta en la optimización, no en la expresividad. Si el factor está cerca de 1, el gradiente no se apaga como en (2); en (3) a 60 pasos queda ≈ 0,55. Frente al predictor ingenuo (mañana = hoy), el error bajó según (4).</p>
+
+<h2>Fórmulas</h2>
+
+<div class="eq"><span class="tag">(1)</span>∂h(t) / ∂h(t−k) ≈ U<sup>k</sup><span class="hint">pesos compartidos: la misma U en cada paso</span></div>
+<div class="eq"><span class="tag">(2)</span>|U| = 0,8 , k = 50 ⇒ 0,8<sup>50</sup> ≈ 0,000014</div>
+<div class="eq"><span class="tag">(3)</span>factor ≈ 0,99 , k = 60 ⇒ 0,99<sup>60</sup> ≈ 0,55</div>
+<div class="eq"><span class="tag">(4)</span>RMSE<sub>ingenuo</sub> / RMSE<sub>LSTM</sub> ≈ 2,7</div>
+
+<h2>Código (práctica M6A)</h2>
+
+<p class="note">Comparación de redes sobre la misma serie (SimpleRNN / GRU / LSTM vs ingenuo). Da el factor de (4). Corre dentro del notebook, después de armar los datos y <code>entrenar_y_evaluar</code>.</p>
+
+<pre><code>resultados = {}
+for tipo in ["SimpleRNN", "GRU", "LSTM"]:
+    pred, modelo = entrenar_y_evaluar(
+        X_ent_t, y_ent_t, X_pru_t, y_pru_t, tipo=tipo
+    )
+    resultados[tipo] = {
+        "params": modelo.count_params(),
+        "rmse": rmse(y_pru_t, pred),
+    }
+
+pred_ingenua = X_pru_t[:, -1]  # mañana = hoy
+rmse_ingenuo = rmse(y_pru_t, pred_ingenua)
+
+print(f"{'Arquitectura':<14} {'parámetros':>12} {'RMSE':>9}")
+for tipo, r in resultados.items():
+    print(f"{tipo:<14} {r['params']:>12,} {r['rmse']:>9.3f}")
+print(f"{'ingenuo':<14} {0:>12} {rmse_ingenuo:>9.3f}")
+print("factor LSTM vs ingenuo:",
+      rmse_ingenuo / resultados["LSTM"]["rmse"])
+</code></pre>
+
+<p class="note">Mismo notebook — decaimiento del gradiente (fórmulas 2 y 3):</p>
+
+<pre><code>import numpy as np
+pasos = np.arange(1, 61)
+escenarios = {
+    "RNN simple |W|=0.8": 0.8 ** pasos,
+    "puerta f=0.99":      0.99 ** pasos,
+}
+for nombre, valores in escenarios.items():
+    print(f"{nombre}: k=50 -> {valores[49]:.6g} | k=60 -> {valores[59]:.6g}")
+</code></pre>
+
+</body>
+</html>
