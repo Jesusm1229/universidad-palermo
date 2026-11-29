@@ -39,9 +39,18 @@ python src/retrieve.py
 # 3) Métricas: Recall@k + MRR@10; unanswered aparte
 python src/eval_retrieval.py
 
-# 4) App
-streamlit run app/streamlit_app.py
+# 4) App (prefer project-root entry for Streamlit Cloud)
+streamlit run streamlit_app.py
+# local alternative: streamlit run app/streamlit_app.py
 ```
+
+### Streamlit Community Cloud
+
+- Repository: `Jesusm1229/universidad-palermo`
+- Branch: `main`
+- Main file path: `Semestre2/Lenguaje/TP_NLP_RAG_Legal/streamlit_app.py`
+- Access: **Public** (so the professor can open the URL without signing in)
+
 
 Si `sentence-transformers` no está disponible, el índice denso usa **TF-IDF** como fallback (queda registrado en `data/processed/index_meta.json`).
 

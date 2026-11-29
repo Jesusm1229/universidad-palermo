@@ -9,9 +9,20 @@ from pathlib import Path
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+SRC = ROOT / "src"
+if not SRC.is_dir():
+    st.error(f"No se encontró src/ en {ROOT}. Revisá el Main file path del deploy.")
+    st.stop()
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
 
-from retrieve import build_indexes, reformulate_with_glossary, rrf_fuse  # noqa: E402
+try:
+    from retrieve import build_indexes, reformulate_with_glossary, rrf_fuse  # noqa: E402
+except Exception as exc:  # pragma: no cover - surface Cloud import failures
+    st.error("No se pudo importar retrieve (deps o path).")
+    st.code(f"{type(exc).__name__}: {exc}")
+    st.code(f"ROOT={ROOT}\nSRC={SRC}\nsys.path[0]={sys.path[0]}")
+    st.stop()
 
 st.set_page_config(page_title="RAG Legal · Defensa del Consumidor", layout="wide")
 
