@@ -11,7 +11,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from retrieve import build_indexes, rrf_fuse  # noqa: E402
+from retrieve import build_indexes, reformulate_with_glossary, rrf_fuse  # noqa: E402
 
 st.set_page_config(page_title="RAG Legal · Defensa del Consumidor", layout="wide")
 
@@ -24,17 +24,25 @@ st.caption(
 
 @st.cache_resource
 def get_indexes():
-    return build_indexes()
+    return build_indexes(include_glossary=False)
 
 
 bm25, dense, chunks = get_indexes()
 
 with st.sidebar:
     st.header("Opciones")
-    method = st.radio("Motor", ["BM25", "Dense", "Comparar", "RRF (fusión)"], index=2)
+    method = st.radio(
+        "Motor",
+        ["BM25", "Dense", "Comparar", "RRF (fusión)", "BM25 + glosario (reformulación)"],
+        index=2,
+    )
     k = st.selectbox("Top-k", [1, 3, 5, 10], index=2)
-    st.write(f"Chunks indexados: **{len(chunks)}**")
+    st.write(f"Chunks indexados (artículos): **{len(chunks)}**")
     st.write(f"Backend dense: `{dense.backend}`")
+    st.caption(
+        "Índice de evaluación = solo artículos (Ley + Decreto). "
+        "El glosario se usa solo en la variante de reformulación de consulta."
+    )
     st.markdown(
         "Fuentes: [Ley 24.240](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/638/texact.htm) · "
         "[Decreto 1798/94](https://servicios.infoleg.gob.ar/infolegInternet/anexos/10000-14999/13734/texact.htm)"
@@ -47,8 +55,8 @@ q = st.text_input(
 
 EXAMPLES = [
     "¿Quién se considera consumidor según la ley?",
-    "¿Qué es la garantía legal de un producto?",
-    "¿Quién responde si un producto defectuoso causa un daño?",
+    "artículo 40 de la ley de defensa del consumidor",
+    "Compré por internet y me arrepentí, ¿puedo devolverlo?",
 ]
 cols = st.columns(len(EXAMPLES))
 for col, ex in zip(cols, EXAMPLES):
@@ -75,6 +83,13 @@ if q:
     elif method == "RRF (fusión)":
         fused = rrf_fuse([bm25.search(q, 20), dense.search(q, 20)], k=k)
         render_hits("RRF", fused)
+    elif method == "BM25 + glosario (reformulación)":
+        q_ref = reformulate_with_glossary(q)
+        if q_ref != q:
+            st.info(f"Consulta reformulada con glosario:\n\n{q_ref}")
+        else:
+            st.caption("Sin expansión de glosario para esta consulta.")
+        render_hits("BM25 + glosario", bm25.search(q_ref, k))
     else:
         left, right = st.columns(2)
         with left:

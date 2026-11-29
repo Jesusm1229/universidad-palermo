@@ -168,7 +168,11 @@ def ingest_glossary() -> list[dict]:
     return out
 
 
-def load_chunks(path: Path | None = None) -> list[dict]:
+def load_chunks(
+    path: Path | None = None,
+    *,
+    include_glossary: bool = True,
+) -> list[dict]:
     path = path or OUT
     rows = []
     with path.open(encoding="utf-8") as f:
@@ -176,7 +180,13 @@ def load_chunks(path: Path | None = None) -> list[dict]:
             line = line.strip()
             if line:
                 rows.append(json.loads(line))
+    if not include_glossary:
+        rows = [r for r in rows if r.get("norma_id") != "glosario"]
     return rows
+
+
+def load_glossary_chunks(path: Path | None = None) -> list[dict]:
+    return [r for r in load_chunks(path, include_glossary=True) if r.get("norma_id") == "glosario"]
 
 
 def main() -> None:

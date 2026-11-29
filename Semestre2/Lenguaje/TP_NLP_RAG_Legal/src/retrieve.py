@@ -15,7 +15,7 @@ _SRC = Path(__file__).resolve().parent
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from ingest import ROOT, load_chunks  # noqa: E402
+from ingest import ROOT, load_chunks, load_glossary_chunks  # noqa: E402
 
 PROCESSED = ROOT / "data" / "processed"
 
@@ -126,21 +126,58 @@ def rrf_fuse(lists: list[list[dict]], k: int = 5, rrf_k: int = 60) -> list[dict]
     return out
 
 
-def build_indexes(chunks: list[dict] | None = None) -> tuple[BM25Index, DenseIndex, list[dict]]:
-    chunks = chunks or load_chunks()
+def reformulate_with_glossary(query: str, glossary: list[dict] | None = None) -> str:
+    # Expand citizen wording with matching glossary entries; does not add docs to the index.
+    glossary = glossary if glossary is not None else load_glossary_chunks()
+    if not glossary:
+        return query
+    qn = normalize(query)
+    extras: list[str] = []
+    for entry in glossary:
+        term = normalize(str(entry.get("articulo") or ""))
+        if not term:
+            continue
+        term_tokens = [t for t in term.split() if len(t) > 3]
+        matched = term in qn or (term_tokens and all(t in qn for t in term_tokens))
+        if not matched:
+            continue
+        body = (entry.get("body") or "").strip().split("\n")[0].strip()
+        snippet = body[:180]
+        extras.append(f"{entry['articulo']}: {snippet}" if snippet else str(entry["articulo"]))
+    if not extras:
+        return query
+    return f"{query}\n" + "\n".join(extras)
+
+
+def build_indexes(
+    chunks: list[dict] | None = None,
+    *,
+    include_glossary: bool = False,
+) -> tuple[BM25Index, DenseIndex, list[dict]]:
+    # Default: article-only index (Ley + Decreto). Glossary is a reformulation variant.
+    chunks = chunks if chunks is not None else load_chunks(include_glossary=include_glossary)
     return BM25Index(chunks), DenseIndex(chunks), chunks
 
 
-def save_index_meta(dense: DenseIndex) -> None:
-    meta = {"dense_backend": dense.backend, "model_name": dense.model_name, "n_chunks": len(dense.chunks)}
+def save_index_meta(dense: DenseIndex, *, include_glossary: bool = False) -> None:
+    meta = {
+        "dense_backend": dense.backend,
+        "model_name": dense.model_name,
+        "n_chunks": len(dense.chunks),
+        "include_glossary": include_glossary,
+        "glossary_role": "query_reformulation_variant",
+    }
     path = PROCESSED / "index_meta.json"
     path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    bm25, dense, chunks = build_indexes()
-    save_index_meta(dense)
+    bm25, dense, chunks = build_indexes(include_glossary=False)
+    save_index_meta(dense, include_glossary=False)
     q = "¿Qué es un consumidor según la ley?"
+    q2 = reformulate_with_glossary(q)
     print("backend dense:", dense.backend)
+    print("n_chunks (articles only):", len(chunks))
     print("BM25:", [h["chunk_id"] for h in bm25.search(q, 3)])
     print("Dense:", [h["chunk_id"] for h in dense.search(q, 3)])
+    print("reformulated:", q2.split("\n", 1)[0], "…" if "\n" in q2 else "")

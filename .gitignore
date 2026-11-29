@@ -74,9 +74,13 @@ desktop.ini
 # --- Large course datasets (keep local; too big for git) ---
 **/Data/
 **/data/
+# Small legal corpus required for Streamlit Cloud / TP reproducibility
+!Semestre2/Lenguaje/TP_NLP_RAG_Legal/data/
+!Semestre2/Lenguaje/TP_NLP_RAG_Legal/data/**
 **/*.parquet
 **/US_Accidents_March23.csv
 
 # --- Copyrighted textbooks (keep other class PDFs) ---
 **/Bibliografía/Advanced Analytics with PySpark*.pdf
 **/Bibliografía/Spark The Definitive Guide*.pdf
+.atl/

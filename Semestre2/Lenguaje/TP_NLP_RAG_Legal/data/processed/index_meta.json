@@ -1,0 +1,7 @@
+{
+  "dense_backend": "tfidf-fallback",
+  "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "n_chunks": 144,
+  "include_glossary": false,
+  "glossary_role": "query_reformulation_variant"
+}

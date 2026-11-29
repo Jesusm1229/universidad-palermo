@@ -33,8 +33,9 @@
 
 ### Alcance
 
-- Corpus: **Ley 24.240** (texto actualizado InfoLEG) + **Decreto 1798/94** + glosario propio.
-- Unidad recuperada: **artículo**.
+- Corpus indexado para evaluación: **Ley 24.240** (texto actualizado InfoLEG) + **Decreto 1798/94**.
+- **Glosario propio:** ayuda para **reformular consultas** (variante aparte `BM25 + glosario`); **no** forma parte del índice de evaluación principal.
+- Unidad recuperada / de evaluación: **artículo**.
 - Idioma: español (Argentina).
 - Hosting: **local** (Streamlit). Sin cloud obligatorio.
 - Disclaimer: no es asesoramiento jurídico.
@@ -55,9 +56,12 @@
 
 ## Evaluación
 
-- 30–50 consultas en español con qrels (relevancia binaria artículo–consulta).
-- Métricas: **Recall@k**, **MRR**.
-- Mismo test para baseline y alternativa.
+- ~30 consultas **con respuesta** en español + ~5 **sin respuesta** (análisis aparte).
+- Tipos de consulta: lenguaje cotidiano, búsqueda por número de artículo, multi-artículo relevante, definicionales.
+- Qrels: relevancia binaria **artículo–consulta** + **rationale** (por qué ese/esos artículos).
+- Métricas: **Recall@k** y **MRR@10** (mismo corte k∈{1,3,5,10}).
+- Métodos: BM25 · dense · RRF (tercera variante) · BM25+glosario (variante de reformulación).
+- Mismo set de prueba para todos los métodos sobre el índice de artículos.
 - ≥5 errores / casos límite comentados.
 - Partición: consultas fijas de evaluación (no filtración).
 
@@ -75,7 +79,9 @@ Python 3, `rank_bm25`, `sentence-transformers` (CPU), Streamlit. Sin API de pago
 
 ---
 
-## Dudas para la cátedra (si hace falta)
+## Feedback cátedra (Hernán, 2026-11)
 
-1. ¿Corpus solo con 2 normas oficiales + glosario es suficiente para el alcance?
-2. ¿La fusión RRF cuenta como “alternativa” o debe reportarse aparte del par BM25 vs dense?
+Tema y alcance **aprobados**. Ley 24.240 + Decreto 1798/94 bastan; RRF como tercera variante OK.
+Punto principal: diseño de preguntas y juicios de relevancia (cotidiano / nº de artículo / multi-relevante / unanswered aparte + rationale).
+Artículo como unidad; glosario = reformulación o índice (si solo un método, variante aparte) — **decisión del TP: reformulación**.
+Producto suficiente: buscador con scores y enlaces (sin generación obligatoria).

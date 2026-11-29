@@ -1,29 +1,724 @@
-[
-  {
-    "method": "bm25",
-    "n_queries": 15,
-    "recall@1": 0.36666666666666664,
-    "recall@3": 0.6666666666666666,
-    "recall@5": 0.6666666666666666,
-    "recall@10": 0.7,
-    "mrr": 0.6444444444444444
+{
+  "config": {
+    "index": "articles_only",
+    "n_chunks": 144,
+    "glossary_role": "query_reformulation_separate_variant",
+    "metrics": [
+      "Recall@k",
+      "MRR@10"
+    ],
+    "k_values": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "n_answered": 30,
+    "n_unanswered": 5
   },
-  {
-    "method": "dense:tfidf-fallback",
-    "n_queries": 15,
-    "recall@1": 0.26666666666666666,
-    "recall@3": 0.5333333333333333,
-    "recall@5": 0.5333333333333333,
-    "recall@10": 0.7,
-    "mrr": 0.5190476190476191
+  "metrics": [
+    {
+      "method": "bm25",
+      "n_queries": 30,
+      "index": "articles_only",
+      "mrr_cutoff": 10,
+      "recall@1": 0.3944444444444445,
+      "recall@3": 0.611111111111111,
+      "recall@5": 0.65,
+      "recall@10": 0.7666666666666667,
+      "mrr@10": 0.5956481481481481
+    },
+    {
+      "method": "dense:tfidf-fallback",
+      "n_queries": 30,
+      "index": "articles_only",
+      "mrr_cutoff": 10,
+      "recall@1": 0.31666666666666665,
+      "recall@3": 0.45555555555555555,
+      "recall@5": 0.5055555555555555,
+      "recall@10": 0.6055555555555556,
+      "mrr@10": 0.4709656084656084
+    },
+    {
+      "method": "rrf",
+      "n_queries": 30,
+      "index": "articles_only",
+      "mrr_cutoff": 10,
+      "recall@1": 0.3777777777777778,
+      "recall@3": 0.4722222222222222,
+      "recall@5": 0.5222222222222223,
+      "recall@10": 0.7222222222222222,
+      "mrr@10": 0.5454497354497355
+    },
+    {
+      "method": "bm25+glossary_reformulation",
+      "n_queries": 30,
+      "index": "articles_only",
+      "mrr_cutoff": 10,
+      "recall@1": 0.3611111111111111,
+      "recall@3": 0.5611111111111111,
+      "recall@5": 0.6166666666666667,
+      "recall@10": 0.7,
+      "mrr@10": 0.5503703703703704
+    }
+  ],
+  "metrics_by_query_type": {
+    "article_number": [
+      {
+        "method": "bm25",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.3333333333333333,
+        "recall@3": 0.6666666666666666,
+        "recall@5": 0.6666666666666666,
+        "recall@10": 0.8333333333333334,
+        "mrr@10": 0.49074074074074076
+      },
+      {
+        "method": "dense:tfidf-fallback",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.3333333333333333,
+        "recall@3": 0.3333333333333333,
+        "recall@5": 0.3333333333333333,
+        "recall@10": 0.5,
+        "mrr@10": 0.35185185185185186
+      },
+      {
+        "method": "rrf",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.3333333333333333,
+        "recall@3": 0.3333333333333333,
+        "recall@5": 0.3333333333333333,
+        "recall@10": 0.8333333333333334,
+        "mrr@10": 0.40343915343915343
+      }
+    ],
+    "definitional": [
+      {
+        "method": "bm25",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "recall@5": 0.6666666666666666,
+        "recall@10": 0.8333333333333334,
+        "mrr@10": 0.6875
+      },
+      {
+        "method": "dense:tfidf-fallback",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "recall@5": 0.6666666666666666,
+        "recall@10": 0.8333333333333334,
+        "mrr@10": 0.6944444444444445
+      },
+      {
+        "method": "rrf",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "recall@5": 0.6666666666666666,
+        "recall@10": 0.8333333333333334,
+        "mrr@10": 0.6944444444444445
+      }
+    ],
+    "everyday": [
+      {
+        "method": "bm25",
+        "n_queries": 12,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.3333333333333333,
+        "recall@3": 0.625,
+        "recall@5": 0.6666666666666666,
+        "recall@10": 0.75,
+        "mrr@10": 0.5416666666666666
+      },
+      {
+        "method": "dense:tfidf-fallback",
+        "n_queries": 12,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.20833333333333334,
+        "recall@3": 0.4583333333333333,
+        "recall@5": 0.5416666666666666,
+        "recall@10": 0.5416666666666666,
+        "mrr@10": 0.3819444444444444
+      },
+      {
+        "method": "rrf",
+        "n_queries": 12,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.3333333333333333,
+        "recall@3": 0.4583333333333333,
+        "recall@5": 0.5416666666666666,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.48333333333333334
+      }
+    ],
+    "multi_relevant": [
+      {
+        "method": "bm25",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.3055555555555555,
+        "recall@3": 0.47222222222222227,
+        "recall@5": 0.5833333333333334,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.7166666666666667
+      },
+      {
+        "method": "dense:tfidf-fallback",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.16666666666666666,
+        "recall@3": 0.3611111111111111,
+        "recall@5": 0.4444444444444444,
+        "recall@10": 0.611111111111111,
+        "mrr@10": 0.5446428571428571
+      },
+      {
+        "method": "rrf",
+        "n_queries": 6,
+        "index": "articles_only",
+        "mrr_cutoff": 10,
+        "recall@1": 0.2222222222222222,
+        "recall@3": 0.4444444444444444,
+        "recall@5": 0.5277777777777778,
+        "recall@10": 0.611111111111111,
+        "mrr@10": 0.6626984126984127
+      }
+    ]
   },
-  {
-    "method": "rrf",
-    "n_queries": 15,
-    "recall@1": 0.36666666666666664,
-    "recall@3": 0.5333333333333333,
-    "recall@5": 0.6666666666666666,
-    "recall@10": 0.7,
-    "mrr": 0.6022222222222222
-  }
-]
+  "unanswered_analysis": [
+    {
+      "qid": "u01",
+      "question": "¿Cuál es la alícuota del IVA para electrodomésticos en 2026?",
+      "rationale": "Fuera del corpus: tributario/IVA no está en Ley 24.240 ni Decreto 1798/94.",
+      "methods": {
+        "bm25": [
+          {
+            "chunk_id": "decreto_1798_94_art_47",
+            "rank": 1,
+            "score": 7.990543904105207,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 47"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_66",
+            "rank": 2,
+            "score": 0.0,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 66"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_64",
+            "rank": 3,
+            "score": 0.0,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 64"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_65",
+            "rank": 4,
+            "score": 0.0,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 65"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_62",
+            "rank": 5,
+            "score": 0.0,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 62"
+          }
+        ],
+        "dense:tfidf-fallback": [
+          {
+            "chunk_id": "decreto_1798_94_art_47",
+            "rank": 1,
+            "score": 0.22129966374548685,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 47"
+          },
+          {
+            "chunk_id": "ley_24240_art_32",
+            "rank": 2,
+            "score": 0.12065991606477884,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 32"
+          },
+          {
+            "chunk_id": "ley_24240_art_30",
+            "rank": 3,
+            "score": 0.11894438776208768,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 30"
+          },
+          {
+            "chunk_id": "ley_24240_art_36",
+            "rank": 4,
+            "score": 0.1146959858965613,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 36"
+          },
+          {
+            "chunk_id": "ley_24240_art_2",
+            "rank": 5,
+            "score": 0.09605265198887777,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2"
+          }
+        ],
+        "rrf": [
+          {
+            "chunk_id": "decreto_1798_94_art_47",
+            "rank": 1,
+            "score": 0.03278688524590164,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 47"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_66",
+            "rank": 2,
+            "score": 0.016129032258064516,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 66"
+          },
+          {
+            "chunk_id": "ley_24240_art_32",
+            "rank": 3,
+            "score": 0.016129032258064516,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 32"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_64",
+            "rank": 4,
+            "score": 0.015873015873015872,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 64"
+          },
+          {
+            "chunk_id": "ley_24240_art_30",
+            "rank": 5,
+            "score": 0.015873015873015872,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 30"
+          }
+        ]
+      }
+    },
+    {
+      "qid": "u02",
+      "question": "¿Cómo divorciarme de mutuo acuerdo en CABA?",
+      "rationale": "Fuera del corpus: derecho de familia, no defensa del consumidor.",
+      "methods": {
+        "bm25": [
+          {
+            "chunk_id": "decreto_1798_94_art_49",
+            "rank": 1,
+            "score": 4.362388584457155,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 49"
+          },
+          {
+            "chunk_id": "ley_24240_art_54_bis",
+            "rank": 2,
+            "score": 3.175345988849617,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 54 bis"
+          },
+          {
+            "chunk_id": "ley_24240_art_54",
+            "rank": 3,
+            "score": 2.4058456737296727,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 54"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_45",
+            "rank": 4,
+            "score": 2.306381173197183,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 45"
+          },
+          {
+            "chunk_id": "ley_24240_art_58",
+            "rank": 5,
+            "score": 2.2889811091609547,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 58"
+          }
+        ],
+        "dense:tfidf-fallback": [
+          {
+            "chunk_id": "ley_24240_art_43",
+            "rank": 1,
+            "score": 0.16996289200262082,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 43"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_49",
+            "rank": 2,
+            "score": 0.16879698048269706,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 49"
+          },
+          {
+            "chunk_id": "ley_24240_art_54_bis",
+            "rank": 3,
+            "score": 0.16786679886444345,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 54 bis"
+          },
+          {
+            "chunk_id": "ley_24240_art_54",
+            "rank": 4,
+            "score": 0.1534783388361144,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 54"
+          },
+          {
+            "chunk_id": "ley_24240_art_45",
+            "rank": 5,
+            "score": 0.1431180549955231,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 45"
+          }
+        ],
+        "rrf": [
+          {
+            "chunk_id": "decreto_1798_94_art_49",
+            "rank": 1,
+            "score": 0.03252247488101534,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 49"
+          },
+          {
+            "chunk_id": "ley_24240_art_54_bis",
+            "rank": 2,
+            "score": 0.03200204813108039,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 54 bis"
+          },
+          {
+            "chunk_id": "ley_24240_art_43",
+            "rank": 3,
+            "score": 0.031544957774465976,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 43"
+          },
+          {
+            "chunk_id": "ley_24240_art_54",
+            "rank": 4,
+            "score": 0.03149801587301587,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 54"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_45",
+            "rank": 5,
+            "score": 0.030776515151515152,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 45"
+          }
+        ]
+      }
+    },
+    {
+      "qid": "u03",
+      "question": "¿Qué dice el Código Civil y Comercial sobre la compraventa internacional?",
+      "rationale": "Fuera del corpus acotado: no indexamos el CCyC ni compraventa internacional.",
+      "methods": {
+        "bm25": [
+          {
+            "chunk_id": "ley_24240_art_2176",
+            "rank": 1,
+            "score": 10.36392825179464,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2176"
+          },
+          {
+            "chunk_id": "ley_24240_art_2170",
+            "rank": 2,
+            "score": 9.1180795101906,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2170"
+          },
+          {
+            "chunk_id": "ley_24240_art_2325",
+            "rank": 3,
+            "score": 4.5436832446913815,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2325"
+          },
+          {
+            "chunk_id": "ley_24240_art_52_bis",
+            "rank": 4,
+            "score": 3.9863202217873446,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 52 bis"
+          },
+          {
+            "chunk_id": "ley_24240_art_32",
+            "rank": 5,
+            "score": 3.518911773808938,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 32"
+          }
+        ],
+        "dense:tfidf-fallback": [
+          {
+            "chunk_id": "ley_24240_art_2176",
+            "rank": 1,
+            "score": 0.2766521300559418,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2176"
+          },
+          {
+            "chunk_id": "ley_24240_art_2170",
+            "rank": 2,
+            "score": 0.16120565118118058,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2170"
+          },
+          {
+            "chunk_id": "ley_24240_art_32",
+            "rank": 3,
+            "score": 0.07252116381456772,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 32"
+          },
+          {
+            "chunk_id": "ley_24240_art_2325",
+            "rank": 4,
+            "score": 0.07141402918752406,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2325"
+          },
+          {
+            "chunk_id": "ley_24240_art_3",
+            "rank": 5,
+            "score": 0.06730663276527044,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 3"
+          }
+        ],
+        "rrf": [
+          {
+            "chunk_id": "ley_24240_art_2176",
+            "rank": 1,
+            "score": 0.03278688524590164,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2176"
+          },
+          {
+            "chunk_id": "ley_24240_art_2170",
+            "rank": 2,
+            "score": 0.03225806451612903,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2170"
+          },
+          {
+            "chunk_id": "ley_24240_art_2325",
+            "rank": 3,
+            "score": 0.03149801587301587,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 2325"
+          },
+          {
+            "chunk_id": "ley_24240_art_32",
+            "rank": 4,
+            "score": 0.03125763125763126,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 32"
+          },
+          {
+            "chunk_id": "ley_24240_art_52_bis",
+            "rank": 5,
+            "score": 0.03055037313432836,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 52 bis"
+          }
+        ]
+      }
+    },
+    {
+      "qid": "u04",
+      "question": "¿Cuál es el horario de atención de Defensa del Consumidor en mi municipio?",
+      "rationale": "Dato operativo local no contenido en los textos legales del corpus.",
+      "methods": {
+        "bm25": [
+          {
+            "chunk_id": "ley_24240_art_27",
+            "rank": 1,
+            "score": 4.72775083301594,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 27"
+          },
+          {
+            "chunk_id": "ley_24240_art_25",
+            "rank": 2,
+            "score": 3.871298767370158,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 25"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_52",
+            "rank": 3,
+            "score": 3.443419113727812,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 52"
+          },
+          {
+            "chunk_id": "ley_24240_art_4",
+            "rank": 4,
+            "score": 3.2029098075065137,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 4"
+          },
+          {
+            "chunk_id": "ley_24240_art_1",
+            "rank": 5,
+            "score": 3.1227075196991043,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 1"
+          }
+        ],
+        "dense:tfidf-fallback": [
+          {
+            "chunk_id": "ley_24240_art_4",
+            "rank": 1,
+            "score": 0.16497996947621055,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 4"
+          },
+          {
+            "chunk_id": "ley_24240_art_3",
+            "rank": 2,
+            "score": 0.14634568354720728,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 3"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_45",
+            "rank": 3,
+            "score": 0.13312724684895696,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 45"
+          },
+          {
+            "chunk_id": "ley_24240_art_36",
+            "rank": 4,
+            "score": 0.1319185128991464,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 36"
+          },
+          {
+            "chunk_id": "ley_24240_art_25",
+            "rank": 5,
+            "score": 0.13114795614093513,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 25"
+          }
+        ],
+        "rrf": [
+          {
+            "chunk_id": "ley_24240_art_4",
+            "rank": 1,
+            "score": 0.032018442622950824,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 4"
+          },
+          {
+            "chunk_id": "ley_24240_art_25",
+            "rank": 2,
+            "score": 0.0315136476426799,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 25"
+          },
+          {
+            "chunk_id": "ley_24240_art_3",
+            "rank": 3,
+            "score": 0.03128054740957967,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 3"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_45",
+            "rank": 4,
+            "score": 0.030158730158730156,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 45"
+          },
+          {
+            "chunk_id": "ley_24240_art_37",
+            "rank": 5,
+            "score": 0.03007688828584351,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 37"
+          }
+        ]
+      }
+    },
+    {
+      "qid": "u05",
+      "question": "¿Puedo reclamar millas de Aerolíneas Argentinas vencidas por la pandemia?",
+      "rationale": "Caso fáctico/sectorial específico ausente del corpus normativo acotado.",
+      "methods": {
+        "bm25": [
+          {
+            "chunk_id": "decreto_1798_94_art_52",
+            "rank": 1,
+            "score": 4.793299535964397,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 52"
+          },
+          {
+            "chunk_id": "ley_24240_art_25",
+            "rank": 2,
+            "score": 2.1264995133079565,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 25"
+          },
+          {
+            "chunk_id": "ley_24240_art_31",
+            "rank": 3,
+            "score": 1.2127834474528296,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 31"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_66",
+            "rank": 4,
+            "score": 0.0,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 66"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_62",
+            "rank": 5,
+            "score": 0.0,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 62"
+          }
+        ],
+        "dense:tfidf-fallback": [
+          {
+            "chunk_id": "ley_24240_art_47",
+            "rank": 1,
+            "score": 0.1724350040541788,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 47"
+          },
+          {
+            "chunk_id": "ley_24240_art_25",
+            "rank": 2,
+            "score": 0.1648333486611543,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 25"
+          },
+          {
+            "chunk_id": "ley_24240_art_50",
+            "rank": 3,
+            "score": 0.1501260366612601,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 50"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_10",
+            "rank": 4,
+            "score": 0.13159999240006878,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 10"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_17",
+            "rank": 5,
+            "score": 0.13141039152366654,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 17"
+          }
+        ],
+        "rrf": [
+          {
+            "chunk_id": "ley_24240_art_25",
+            "rank": 1,
+            "score": 0.03225806451612903,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 25"
+          },
+          {
+            "chunk_id": "decreto_1798_94_art_52",
+            "rank": 2,
+            "score": 0.03131881575727918,
+            "header": "Decreto 1798/94 — Reglamentación Ley 24.240 · Art. 52"
+          },
+          {
+            "chunk_id": "ley_24240_art_31",
+            "rank": 3,
+            "score": 0.030158730158730156,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 31"
+          },
+          {
+            "chunk_id": "ley_24240_art_47",
+            "rank": 4,
+            "score": 0.01639344262295082,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 47"
+          },
+          {
+            "chunk_id": "ley_24240_art_50",
+            "rank": 5,
+            "score": 0.015873015873015872,
+            "header": "Ley 24.240 — Defensa del Consumidor (texto actualizado) · Art. 50"
+          }
+        ]
+      }
+    }
+  ]
+}

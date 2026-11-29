@@ -12,11 +12,13 @@ Pregunta: ¿BM25 o recuperación densa recupera mejor artículos de un corpus le
 
 ## Corpus
 
-| Documento | Fuente |
+| Documento | Rol |
 |---|---|
-| Ley 24.240 (texto actualizado) | [InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/638/texact.htm) |
-| Decreto 1798/94 | [InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/10000-14999/13734/texact.htm) |
-| Glosario | `data/raw/glosario.md` |
+| Ley 24.240 (texto actualizado) | Índice de evaluación ([InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/638/texact.htm)) |
+| Decreto 1798/94 | Índice de evaluación ([InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/10000-14999/13734/texact.htm)) |
+| Glosario (`data/raw/glosario.md`) | **Reformulación de consultas** (variante aparte; no entra al índice de métricas principales) |
+
+Unidad de evaluación: **artículo**.
 
 Técnicas inspiradas en [NirDiamant/RAG_Techniques](https://github.com/NirDiamant/RAG_Techniques).
 
@@ -28,13 +30,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 1) Chunks por artículo
+# 1) Chunks por artículo (+ glosario guardado, filtrado en eval)
 python src/ingest.py
 
-# 2) Probar recuperación
+# 2) Probar recuperación (índice artículos)
 python src/retrieve.py
 
-# 3) Métricas (qrels de ejemplo en data/annotations/)
+# 3) Métricas: Recall@k + MRR@10; unanswered aparte
 python src/eval_retrieval.py
 
 # 4) App
@@ -43,10 +45,15 @@ streamlit run app/streamlit_app.py
 
 Si `sentence-transformers` no está disponible, el índice denso usa **TF-IDF** como fallback (queda registrado en `data/processed/index_meta.json`).
 
+## Evaluación (alineada a feedback de cátedra)
+
+- Qrels en `data/annotations/qrels.jsonl`: `type`, `has_answer`, `relevant_ids` (solo artículos), `rationale`.
+- Métodos: BM25, dense, RRF, y **BM25 + glosario (reformulación)** como variante separada.
+- Resultados: `results/retrieval_metrics.json` (incluye análisis de consultas sin respuesta).
+
 ## Propuesta
 
-Texto para el formulario: [`docs/PROPUESTA.md`](docs/PROPUESTA.md)  
-Formulario: https://forms.gle/2qvU3mEoU7vo8Jvx6 (límite 17/11/2026).
+Texto: [`docs/PROPUESTA.md`](docs/PROPUESTA.md)
 
 ## Estructura
 
@@ -59,4 +66,5 @@ TP_NLP_RAG_Legal/
   app/streamlit_app.py
   docs/PROPUESTA.md
   results/            # métricas
+  odd/tasks/          # logbook ODD del feature de evaluación
 ```

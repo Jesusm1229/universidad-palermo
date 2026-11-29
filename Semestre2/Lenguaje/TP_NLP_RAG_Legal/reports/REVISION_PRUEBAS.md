@@ -1,52 +1,50 @@
-# Revisión y pruebas — 2026-11-08
+# Revisión y pruebas — 2026-11-23
 
-## Bugs encontrados y corregidos
+Alineación con feedback de Hernán (tema/alcance aprobados).
 
-1. **Header contextual contaminaba el índice**  
-   Cada chunk repetía “Ley 24.240 — Defensa del Consumidor…”, así BM25/TF-IDF confundían consultas con la palabra “ley/consumidor”.  
-   **Fix:** `search_text` = `Art. N` + cuerpo; header largo solo para UI.
+## Decisiones de evaluación
 
-2. **Art. 40 pisado por Art. 40 bis**  
-   El regex capturaba solo el número; el dedupe por `art_40` guardaba el texto del *bis* (“daño directo”) y perdía “responsabilidad solidaria”.  
-   **Fix:** sufijos `bis/ter/quater` en `chunk_id` (`ley_24240_art_40_bis`). Chunks ley: 70 → **78**.
+| Tema | Decisión |
+|---|---|
+| Unidad de evaluación | **Artículo** (Ley 24.240 + Decreto 1798/94) |
+| Glosario | **Reformulación de consultas** (variante `bm25+glossary_reformulation`); **no** entra al índice de métricas principales |
+| Métodos | BM25 · dense · **RRF** (tercera) · BM25+glosario |
+| Métricas | Recall@k (k∈{1,3,5,10}) y **MRR@10** (mismo corte) |
+| Unanswered | 5 consultas sin respuesta en el corpus; analizadas aparte en `results/retrieval_metrics.json` |
+| Producto | Buscador Streamlit con scores y enlaces (sin generación) |
 
-3. **Stopwords ES** en tokenización BM25 (qué, es, un, según, la…).
+## Qrels
 
-## Unit tests (`tests/test_retrieval.py`)
+Archivo: `data/annotations/qrels.jsonl`
+
+- 30 consultas **con respuesta** (`has_answer: true`) con `relevant_ids` solo de artículos y campo `rationale`.
+- Tipos: `everyday`, `article_number`, `multi_relevant`, `definitional`.
+- 5 consultas **sin respuesta** (`unanswered`): IVA, divorcio, CCyC internacional, horario municipal, millas aéreas.
+
+## Unit tests
 
 ```
-Ran 5 tests … OK
+Ran 7 tests … OK
 ```
 
-- conteo de chunks / IDs gold  
-- art. 1 en top-3 para “¿Qué es un consumidor…?”  
-- art. 40 no es 40 bis  
-- qrels referencian IDs existentes  
-- “responsabilidad solidaria” recupera art. 40 o glosario_07  
+## Métricas (30 consultas con respuesta, índice 144 artículos)
 
-## Métricas qrels (15 consultas) — post-fix
-
-| Método | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR |
+| Método | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR@10 |
 |---|---:|---:|---:|---:|---:|
-| BM25 | 0.37 | 0.67 | 0.67 | 0.70 | **0.64** |
-| Dense TF-IDF (fallback) | 0.27 | 0.53 | 0.53 | 0.70 | 0.52 |
-| RRF | 0.37 | 0.53 | 0.67 | 0.70 | 0.60 |
+| BM25 | 0.39 | 0.61 | 0.65 | **0.77** | **0.60** |
+| Dense TF-IDF (fallback) | 0.32 | 0.46 | 0.51 | 0.61 | 0.47 |
+| RRF | 0.38 | 0.47 | 0.52 | 0.72 | 0.55 |
+| BM25 + glosario (reform.) | 0.36 | 0.56 | 0.62 | 0.70 | 0.55 |
 
-Antes del fix de headers: BM25 MRR ≈ 0.46.  
-Dense aún es **TF-IDF fallback** (Python 3.14 no instaló `sentence-transformers`).
+Dense sigue siendo **TF-IDF fallback** si `sentence-transformers` no instala en el Python del entorno (p. ej. 3.14). Queda registrado en `data/processed/index_meta.json`.
 
-## Caso límite documentable
+## Notas / casos límite
 
-Sin stemming, “solidariamente” ≠ “solidaria”. Las consultas ciudadanas con morfología distinta pueden fallar hasta que haya dense embeddings o un stemmer.
+1. **Art. 11 (garantía)** llega incompleto desde el HTML InfoLEG (párrafos observados). Las qrels de garantía usan arts. 14–16 con texto usable.
+2. Sin stemming, morfología ciudadana (“solidariamente” vs “solidaria”) sigue siendo un riesgo para BM25; conviene dense real o stemmer.
+3. Consultas **sin respuesta** aún pueden devolver top-k; el informe las lista para discutir umbral / abstención (fuera del alcance mínimo del producto).
+4. Chunks espurios tipo `ley_24240_art_2325` (referencias al Código Civil embebidas en el HTML) existen en el parseo; no se usan como gold en qrels.
 
-## App UI (Playwright)
+## App
 
-URL: `http://127.0.0.1:8501`
-
-- Carga: título **RAG Legal · Defensa del Consumidor**, **154 chunks**, backend `tfidf-fallback`.
-- Click ejemplo *“¿Quién se considera consumidor…?”* con motor **Comparar**:
-  - **BM25 #1** = Ley 24.240 · Art. 1 (score ≈ 5.01)
-  - **Dense #1** = Ley 24.240 · Art. 1 (score ≈ 0.19)
-- Disclaimer y links InfoLEG visibles.
-
-Screenshot: capturado vía Playwright (`tp-rag-legal-compare.png`).
+`streamlit run app/streamlit_app.py` — índice de artículos; motor extra **BM25 + glosario (reformulación)**.
