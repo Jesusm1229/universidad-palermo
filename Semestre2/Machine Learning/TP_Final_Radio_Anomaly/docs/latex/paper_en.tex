@@ -449,6 +449,14 @@ Full sheet: \cid{docs/DEFENSE\_QA.md}.
   \item \textbf{Why drop \cid{id}?} Identifier leakage; not a physical measurement.
   \item \textbf{Why tune $t$?} $t{=}0.5$ is arbitrary under imbalance; $t^\star$ maximizes validation F1.
   \item \textbf{Why Isolation Forest if it loses?} Unsupervised contrast; shows labels matter here (IF F1~$\approx$~0.47 vs RF~$0.93$).
+  \item \textbf{Class weights?} Scale each row’s loss by $\alpha_c\propto N/(C n_c)$ so minority errors weigh more (no SMOTE).
+  \item \textbf{Why stratified splits?} Keep $\pi$ stable across folds so F1 is not a split accident.
+  \item \textbf{PR-AUC vs ROC-AUC?} ROC can look strong via many TN; PR tracks the alert queue; we still rank by F1 at $t^\star$.
+  \item \textbf{Memorization?} Dropped \cid{id}; CV F1~$\approx$~0.89 close to holdout; CV without \cid{channel} stayed high.
+  \item \textbf{\cid{channel} leakage?} No: legitimate metadata, not a row id; tested without it.
+  \item \textbf{Isolation Forest mechanism?} Short random-partition path $\Rightarrow$ anomaly; fit on normals only.
+  \item \textbf{Corr / importance = cause?} No: association in-sample only; enough to prioritize review, not causal claims.
+  \item \textbf{Queue size in production?} Choose $t$ (or top-$k$ scores) from operator budget / target recall.
 \end{enumerate}
 
 \begin{thebibliography}{9}

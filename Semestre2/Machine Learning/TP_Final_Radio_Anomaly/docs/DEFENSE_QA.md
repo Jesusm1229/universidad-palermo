@@ -130,6 +130,84 @@ decision chain for each.
 
 ---
 
+## 13. What do class weights do (math)?
+
+**Answer:** In the empirical risk we multiply each row’s loss by
+$\alpha_c \propto N/(C n_c)$. Rare anomalies ($c{=}1$) get a larger $\alpha$, so
+gradient steps care more about mistakes on the minority class without synthesizing
+rows (no SMOTE in the reported pipeline). In the forest,
+`balanced_subsample` reweights within each bootstrap sample.
+
+---
+
+## 14. Why stratified holdout / CV?
+
+**Answer:** With $\pi\approx 0.2$, a random split can put almost no anomalies in a
+fold by chance. Stratification keeps the anomaly rate roughly constant across
+train/valid folds so F1 is comparable and not an accident of the split.
+
+---
+
+## 15. PR-AUC vs ROC-AUC — which one do you trust more here?
+
+**Answer:** Both are reported. ROC-AUC can look excellent because the large
+true-negative mass keeps FPR small. PR-AUC conditions on predicted positives and
+tracks the operator queue better under imbalance. We still **rank** models by
+F1 at $t^\star$, not by AUC alone.
+
+---
+
+## 16. How do you know the Random Forest is not just memorizing?
+
+**Answer:** (i) `id` was removed after it showed leakage importance;
+(ii) stratified 5-fold CV mean F1≈0.893 stays close to holdout 0.9277;
+(iii) we also ran CV without `channel` and F1 stayed high, so it is not only
+memorizing channel base rates; (iv) `min_samples_leaf=2` and bagging reduce
+pure leaf memorization. Still: $N$ is moderate — no bootstrap CIs claimed.
+
+---
+
+## 17. Is one-hot `channel` leakage?
+
+**Answer:** No. Channel is legitimate metadata of the segment (which radio
+channel produced it), not a row identifier. Rates differ by channel, so the
+model may use that. We stress-tested CV without `channel`; performance stayed
+strong, so the claim is not “only memorize channel priors.”
+
+Contrast with `id`: `id` names the row itself → invalid for the scientific claim.
+
+---
+
+## 18. How does Isolation Forest work in one minute?
+
+**Answer:** It grows random trees that isolate points with axis-aligned cuts.
+Points that need few cuts (short path length) are treated as anomalous.
+We fit **only on normals**, invert sklearn’s `decision_function` so high score =
+more anomalous, then apply the same F1 threshold search. On DSRH that yields
+F1≈0.47 — weaker than the supervised forest because labels carry real signal.
+
+---
+
+## 19. Correlation / importance ≠ causation
+
+**Answer:** Pearson corr and RF importances rank association with `anomaly` in
+this sample (corr = cosine of centered columns; importance = impurity decrease).
+They do **not** prove that changing a feature would cause an anomaly. For the
+TP that is enough to prioritize review; causal claims would need interventions
+or domain experiments we do not have.
+
+---
+
+## 20. How would you size the human review queue in production?
+
+**Answer:** The threshold $t$ sets the queue. Lower $t$ → more alerts → higher
+recall, longer queue. We chose $t^\star$ by max F1 on validation (RF: 0.49 →
+FP=2, FN=10 on holdout). In ops you could instead fix a budget (e.g. “review at
+most $k$ segments/day”) and pick the top-$k$ scores, or fix a minimum recall and
+accept the resulting precision.
+
+---
+
 ## Numbers card (memorize)
 
 | Model | Holdout F1 | Holdout thr | CV F1 mean |
