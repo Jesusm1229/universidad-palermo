@@ -77,6 +77,9 @@ desktop.ini
 # Small legal corpus required for Streamlit Cloud / TP reproducibility
 !Semestre2/Lenguaje/TP_NLP_RAG_Legal/data/
 !Semestre2/Lenguaje/TP_NLP_RAG_Legal/data/**
+# Small radio-anomaly TP dataset + metrics (Kaggle DSRH; ~0.5MB)
+!Semestre2/Machine Learning/TP_Final_Radio_Anomaly/data/
+!Semestre2/Machine Learning/TP_Final_Radio_Anomaly/data/**
 **/*.parquet
 **/US_Accidents_March23.csv
 
