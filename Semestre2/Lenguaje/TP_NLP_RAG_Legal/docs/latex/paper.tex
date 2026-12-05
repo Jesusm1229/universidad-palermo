@@ -185,7 +185,7 @@ Define cuatro callables: BM25, dense, RRF, BM25+glosario.
 Además de las medias globales, escribe desglose por consulta e IC bootstrap (2000~réplicas, seed~42).
 Recall@$k$ es proporción $|$top-$k$ $\cap$ gold$|$ / $|$gold$|$; MRR usa corte~10.
 Agrega métricas por tipo y analiza unanswered (top-5 por método).
-Las medias viven en \texttt{retrieval\_metrics.json}; a posteriori se generó un extended con bootstrap 2000.
+Las medias viven en \texttt{retrieval\_metrics.json}; el extended incluye per-query y bootstrap ($B{=}2000$, seed~42).
 
 Las qrels son 35~filas hechas a mano (30~respondibles + 5~unanswered), cada una con \texttt{relevant\_ids} y \texttt{rationale}.
 Tipos: \emph{everyday}~(12), \emph{article\_number}~(6), \emph{multi\_relevant}~(6), \emph{definitional}~(6).
@@ -215,10 +215,11 @@ u03 & Compraventa internacional & Unanswered + ids espurios \\
 \subsection{Producto, tests y reproducibilidad}
 Streamlit expone motores BM25 / Dense / Comparar / RRF / BM25+glosario, top-$k$, backend dense, disclaimer y links InfoLEG.
 Se eligió mostrar scores y no generar texto: el producto pedido era el buscador auditable.
+Demo en línea (Streamlit Cloud): \url{https://universidad-palermo-gwgyegr4raccynjdazfqv3.streamlit.app/}.
 Sin abstención, el ranking siempre responde; el riesgo se documenta con unanswered.
 
 Los tests congelan invariantes del proceso: índice solo artículos; 40 $\neq$ 40~bis; \texttt{search\_text} sin título completo; humo de ranking; qrels sin \texttt{glosario\_*}.
-El orden de reproducción está en el README: ingest $\rightarrow$ retrieve $\rightarrow$ eval $\rightarrow$ Streamlit.
+El orden de reproducción está en el README: ingest $\rightarrow$ retrieve $\rightarrow$ eval $\rightarrow$ Streamlit (local u online).
 
 \section{Protocolo experimental}
 \label{sec:protocolo}
@@ -370,12 +371,30 @@ MiniLM sí es \emph{dense retrieval}: en \emph{everyday} y \emph{multi\_relevant
 RRF aprovecha esa mezcla: mejor MRR@10 puntual (0,61) y mejor R@1 (0,43), a costa de un Recall@10 ligeramente menor que BM25 solo.
 El glosario como reformulación automática empeora R@10 de 0,77 a 0,70: expandir términos sin garantía de relevancia tiene costo.
 
-Los fallos léxicos q02, q05 y q06 siguen marcando el límite ciudadano$\leftrightarrow$norma; MiniLM no los resuelve todos.
-El fallo q12 (art.~4 del decreto) es doble: BM25 pierde el dígito en el tokenizer, y MiniLM tampoco recupera el gold.
-En \emph{definitional} el Recall@10 empatan; el MRR de MiniLM baja porque el ranking del primer gold se degrada.
+\subsection{Análisis de errores y casos límite}
+Se inspeccionaron al menos cinco fallos (Recall@10~$=$~0 en BM25) más un unanswered representativo:
 
-Sin abstención, unanswered siempre recibe un top-5; en u03 aparecen ids espurios.
-El ranking no marca ``fuera de corpus''.
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+qid & Caso & BM25 & MiniLM & RRF & Lectura \\
+\midrule
+q02 & ``explicar la compra'' $\rightarrow$ art.~4 & 0 & 0 & 0 & Gap cotidiano$\leftrightarrow$deber de información \\
+q05 & arrepentimiento online $\rightarrow$ art.~34 & 0 & 1,00$^{*}$ & 0 & MiniLM trae el gold tarde (MRR~$=$~0,12); BM25/RRF fallan \\
+q06 & ``ticket'' $\rightarrow$ art.~10 & 0 & 0 & 0 & Sinónimo vs.\ documento de venta \\
+q12 & ``artículo 4 del decreto'' & 0 & 0 & 0 & Tokenizer descarta el dígito; MiniLM tampoco ancla el id \\
+q24 & consumidores en el decreto & 0 & 0 & 0 & Confunde con art.~1/3 de la ley \\
+u03 & compraventa internacional & --- & --- & --- & Unanswered: top-5 + ids espurios del HTML \\
+\bottomrule
+\end{tabularx}
+\caption{Cinco errores de retrieval + un caso límite unanswered. $^{*}$Recall@10 de MiniLM en q05; el gold no está en rank~1.}
+\label{tab:errors}
+\end{table}
+
+En \emph{definitional} el Recall@10 empatan; el MRR de MiniLM baja porque el ranking del primer gold se degrada.
+Sin abstención, unanswered siempre recibe un top-5; el ranking no marca ``fuera de corpus''.
 
 \section{Limitaciones}
 \label{sec:limites}
@@ -399,7 +418,7 @@ El siguiente paso concreto es probar un encoder con mejor manejo de identificado
 
 \section*{Declaración de uso de IA}
 Asistentes de IA apoyaron implementación, organización y redacción.
-Métricas y qrels se validaron manualmente.
+Métricas, qrels y la tabla de errores se revisaron manualmente contra los JSON archivados; no se aceptaron claims no sostenidos por la corrida medida.
 
 \begin{thebibliography}{9}
 \footnotesize
