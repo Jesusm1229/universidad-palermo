@@ -425,7 +425,7 @@ Hoja completa: \cid{docs/DEFENSE\_QA.md}.
   \item \textbf{¿Por qué sacar \cid{id}?} Leakage de identificador; no es medición física.
   \item \textbf{¿Por qué tunear $t$?} $t{=}0{,}5$ es arbitrario con desbalance; $t^\star$ maximiza F1 de validación.
   \item \textbf{¿Por qué Isolation Forest si pierde?} Contraste no supervisado; muestra que aquí importan las labels (IF F1~$\approx$~0,47 vs RF~$0{,}93$).
-  \item \textbf{¿Qué hacen los pesos de clase?} Escalán la pérdida por fila con $\alpha_c\propto N/(C n_c)$ (más peso a la minoría; sin SMOTE).
+  \item \textbf{¿Qué hacen los pesos de clase?} Escalan la pérdida por fila con $\alpha_c\propto N/(C n_c)$ (más peso a la minoría; sin SMOTE).
   \item \textbf{¿Por qué splits estratificados?} Mantener $\pi$ estable entre folds para que el F1 no sea accidente del split.
   \item \textbf{¿PR-AUC vs ROC-AUC?} ROC puede verse fuerte por muchos TN; PR mira la cola de alertas; rankeamos por F1 en $t^\star$.
   \item \textbf{¿Memorización?} Sacamos \cid{id}; F1 CV~$\approx$~0,89 cerca del holdout; CV sin \cid{channel} sigue alto.
