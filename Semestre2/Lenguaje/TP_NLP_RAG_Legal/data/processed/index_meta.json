@@ -1,5 +1,5 @@
 {
-  "dense_backend": "tfidf-fallback",
+  "dense_backend": "sentence-transformers",
   "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
   "n_chunks": 144,
   "include_glossary": false,

@@ -31,7 +31,7 @@
 
 \newcommand{\cid}[1]{\texttt{\detokenize{#1}}}
 
-\title{BM25 frente a una variante vectorial léxica en un buscador legal acotado en español:\\
+\title{BM25 frente a \emph{dense retrieval} (MiniLM) en un buscador legal acotado en español:\\
 evaluación de recuperación sobre la Ley~24.240 y el Decreto~1798/94}
 \author{Jesús Medina\\
 \small\texttt{jesusmedina1229@gmail.com}\\
@@ -49,11 +49,10 @@ Se construyó y evaluó un buscador legal acotado sobre la Ley~24.240 y el Decre
 Se midió la recuperación de artículos, sin generación con LLM.
 El informe documenta el proceso: qué se intentó, por qué se eligió cada pieza y qué quedó en la corrida medida.
 
-Se diseñó \emph{dense retrieval} con \texttt{paraphrase-multilingual-MiniLM-L12-v2}.
-HuggingFace respondió HTTP~403 al resolver el modelo; el backend cayó a TF-IDF (n-gramas~1--2) y quedó declarado en \texttt{index\_meta.json} como \texttt{tfidf-fallback}.
-La comparación empírica es, por tanto, BM25 frente a TF-IDF.
-Sobre 144~artículos y 30~consultas respondibles, BM25 obtiene Recall@10~$=$~0,77 y MRR@10~$=$~0,60 (valores puntuales); los IC bootstrap al 95\% se solapan.
-También se midieron RRF y BM25+glosario (reformulación; el glosario no entra al índice de métricas).
+Se midió \emph{dense retrieval} con \texttt{paraphrase-multilingual-MiniLM-L12-v2} (backend \texttt{sentence-transformers} declarado en \texttt{index\_meta.json}).
+Sobre 144~artículos y 30~consultas respondibles, BM25 obtiene el mejor Recall@10 puntual (0,77); RRF el mejor MRR@10 puntual (0,61); MiniLM queda en 0,58 / 0,52.
+Los IC bootstrap al 95\% se solapan a nivel global; el hueco fuerte es por tipo: MiniLM falla en consultas \texttt{article\_number} (Recall@10~$=$~0).
+También se midió BM25+glosario (reformulación; el glosario no entra al índice).
 El producto es Streamlit con puntajes visibles y enlaces a InfoLEG.
 \end{abstract}
 
@@ -74,10 +73,10 @@ La pregunta verificable es:
 \textit{¿BM25 o dense retrieval recupera mejor artículos relevantes para preguntas ciudadanas en español sobre la Ley~24.240 y el Decreto~1798/94?}
 \end{quote}
 
-La tesis analítica del trabajo es esta: en este banco de prueba, con qrels tipadas a nivel artículo, BM25 supera en valores puntuales a un fallback TF-IDF ejecutado en lugar de embeddings, a RRF y a BM25+glosario; lo que más importa para leer ese resultado es el proceso ---cómo se armaron las preguntas, qué se intentó con dense/RRF/glosario y qué backend quedó realmente declarado---, no un número global aislado.
+La tesis analítica del trabajo es esta: en este banco de prueba, con qrels tipadas a nivel artículo y embeddings MiniLM reales, BM25 sigue dominando el Recall@10 global, pero el resultado no es un empate uniforme ---MiniLM ayuda en consultas cotidianas/multi-relevantes y se derrumba cuando la sonda es un número de artículo---; lo que más importa es leer el proceso y el desglose por tipo, no un solo número global.
 
-Se respondió con un pipeline local: ingesta InfoLEG, índices BM25 y vectorial, RRF como tercera variante, glosario solo como reformulación, evaluación archivada y buscador Streamlit con puntajes y enlaces.
-Cuando HuggingFace devolvió HTTP~403, el sistema cayó a TF-IDF y se etiquetó como \texttt{dense:tfidf-fallback}.
+Se respondió con un pipeline local: ingesta InfoLEG, índices BM25 y dense (MiniLM), RRF como tercera variante, glosario solo como reformulación, evaluación archivada (métricas + bootstrap) y buscador Streamlit con puntajes y enlaces.
+El código conserva un fallback TF-IDF si el modelo no carga; en la corrida medida el backend declarado es \texttt{sentence-transformers}.
 
 La Sección~\ref{sec:marco} fija el marco conceptual.
 La Sección~\ref{sec:objetivos} resume qué debía cumplir el sistema.
@@ -110,7 +109,7 @@ Con $N$ chico, una media sin intervalo invita a overclaim.
 Antes de escribir código se fijó qué tenía que cumplir el sistema, alineado al feedback de la cátedra: unidad artículo; comparar BM25 y \emph{dense retrieval} sobre el mismo índice; tipar consultas y anotar relevancia con rationale; analizar unanswered aparte; glosario como reformulación o como índice ---aquí, reformulación en variante aparte---; Recall@$k$ y MRR con corte explícito; producto con scores y enlaces, sin generación obligatoria.
 
 También se decidió declarar el backend real si embeddings fallaban, y mantener un stack local reproducible.
-Cuando la ejecución no alcanzó el diseño (el caso MiniLM), esa falla se trató como dato del experimento, no como detalle a ocultar.
+Si la carga del modelo falla, el sistema cae a TF-IDF y lo declara; en la corrida medida MiniLM sí cargó y las métricas etiquetan \texttt{dense:sentence-transformers}.
 
 \section{Proceso de construcción}
 \label{sec:sistema}
@@ -160,21 +159,18 @@ Se usó \texttt{rank\_bm25.BM25Okapi} con defaults ($k_1{=}1{,}5$, $b{=}0{,}75$,
 Tunear sobre las mismas 30~qrels habría filtrado el baseline.
 \texttt{BM25Index} tokeniza \texttt{search\_text} y devuelve top-$k$ con score, rank y URL.
 
-\subsection{Intento de \emph{dense retrieval} y lo que realmente corrió}
+\subsection{\emph{Dense retrieval} (MiniLM)}
 \label{sec:dense}
-El diseño era cargar \texttt{paraphrase-multilingual-MiniLM-L12-v2}, encodear con \texttt{normalize\_embeddings=True} y rankear por coseno: modelo multilingual, liviano para CPU de un TP.
-En la corrida medida, la carga falló (HTTP~403 al resolver el commit en HuggingFace).
-El constructor de \texttt{DenseIndex} cayó a \texttt{TfidfVectorizer(ngram\_range=(1,2), min\_df=1)}, normalizó L2 y rankeó por coseno.
-El backend quedó en \texttt{self.backend} y en \texttt{index\_meta.json}.
+Se cargó \texttt{paraphrase-multilingual-MiniLM-L12-v2} vía \texttt{sentence-transformers}, se encodeó el corpus con \texttt{normalize\_embeddings=True} y se rankeó por producto interno (coseno): modelo multilingual, liviano para CPU de un TP.
+El backend quedó en \texttt{sentence-transformers} (\texttt{self.backend} e \texttt{index\_meta.json}).
 
-Se eligió no reportar TF-IDF como embeddings: la pregunta del TP es BM25 vs.\ dense; sustituir en silencio invalidaría el paper.
-Las métricas etiquetan \texttt{dense:tfidf-fallback}.
-Los n-gramas 1--2 fueron un compromiso práctico en 144~documentos; \texttt{min\_df=1} es inevitable en colección chica.
+Si la descarga o el import fallan (p.~ej.\ HTTP~403 sin autenticación HuggingFace), \texttt{DenseIndex} cae a \texttt{TfidfVectorizer(ngram\_range=(1,2))} y declara \texttt{tfidf-fallback} en stderr y en meta: nunca se reporta TF-IDF como embeddings.
+En la corrida medida el modelo cargó; las métricas etiquetan \texttt{dense:sentence-transformers}.
 
 \subsection{RRF}
 \label{sec:rrf}
-Se fusionaron los top-20 de BM25 y dense con $k_{\mathrm{rrf}}{=}60$ \cite{cormack2009}, aunque el usuario pida $k{=}5$ o $10$, para que la fusión vea candidatos más allá del top corto.
-Con dense en TF-IDF, RRF fusiona dos señales léxicas: el experimento se corrió porque estaba en el diseño; la interpretación cambia (Sección~\ref{sec:lectura}).
+Se fusionaron los top-20 de BM25 y MiniLM con $k_{\mathrm{rrf}}{=}60$ \cite{cormack2009}, aunque el usuario pida $k{=}5$ o $10$, para que la fusión vea candidatos más allá del top corto.
+Aquí RRF mezcla una señal léxica y una densa: la hipótesis es recuperar cobertura léxica sin perder aciertos semánticos (Sección~\ref{sec:lectura}).
 
 \subsection{Glosario como reformulación}
 \label{sec:glosario}
@@ -186,6 +182,7 @@ El resultado medido fue negativo (Sección~\ref{sec:resultados}); se reporta igu
 \label{sec:eval}
 \texttt{eval\_retrieval.py} carga \texttt{qrels.jsonl}, separa answered / unanswered y aborta si algún gold empieza con \texttt{glosario\_}.
 Define cuatro callables: BM25, dense, RRF, BM25+glosario.
+Además de las medias globales, escribe desglose por consulta e IC bootstrap (2000~réplicas, seed~42).
 Recall@$k$ es proporción $|$top-$k$ $\cap$ gold$|$ / $|$gold$|$; MRR usa corte~10.
 Agrega métricas por tipo y analiza unanswered (top-5 por método).
 Las medias viven en \texttt{retrieval\_metrics.json}; a posteriori se generó un extended con bootstrap 2000.
@@ -227,8 +224,8 @@ El orden de reproducción está en el README: ingest $\rightarrow$ retrieve $\ri
 \label{sec:protocolo}
 Colección: 144~artículos (Ley~24.240 + Decreto~1798/94), sin glosario en índice.
 Consultas respondibles: $N{=}30$; unanswered: 5 (fuera de las métricas globales).
-Métodos: BM25; \texttt{dense:tfidf-fallback}; RRF(BM25,~dense) con pool~20 y $k_{\mathrm{rrf}}{=}60$; BM25+glosario.
-Backend de la corrida archivada: \texttt{tfidf-fallback} (\texttt{index\_meta.json}).
+Métodos: BM25; \texttt{dense:sentence-transformers} (MiniLM); RRF(BM25,~MiniLM) con pool~20 y $k_{\mathrm{rrf}}{=}60$; BM25+glosario.
+Backend de la corrida archivada: \texttt{sentence-transformers} (\texttt{index\_meta.json}).
 
 \subsection{Definiciones de métricas}
 Sea $q$ una consulta respondible, $R_q$ el conjunto de artículos gold y $L_q=(d_1,\ldots,d_k)$ el ranking recuperado truncado a $k$.
@@ -269,7 +266,7 @@ Si dos IC se solapan, la diferencia puntual no sostiene una afirmación de super
 
 \section{Resultados}
 \label{sec:resultados}
-Todas las tablas de esta sección usan el mismo set de 30~consultas respondibles y el backend declarado \texttt{tfidf-fallback}.
+Todas las tablas de esta sección usan el mismo set de 30~consultas respondibles y el backend declarado \texttt{sentence-transformers} (MiniLM).
 Las medias, los intervalos de confianza y el desglose por consulta están reportados aquí; el profesor no necesita abrir archivos auxiliares para leer el resultado.
 
 \begin{table}[t]
@@ -279,9 +276,9 @@ Las medias, los intervalos de confianza y el desglose por consulta están report
 \toprule
 Método & R@1 & R@3 & R@5 & R@10 & MRR@10 \\
 \midrule
-BM25 & 0,39 & 0,61 & 0,65 & \textbf{0,77} & \textbf{0,60} \\
-TF-IDF (dense fallback) & 0,32 & 0,46 & 0,51 & 0,61 & 0,47 \\
-RRF & 0,38 & 0,47 & 0,52 & 0,72 & 0,55 \\
+BM25 & 0,39 & 0,61 & 0,65 & \textbf{0,77} & 0,60 \\
+MiniLM (dense) & 0,36 & 0,44 & 0,52 & 0,58 & 0,52 \\
+RRF & \textbf{0,43} & 0,57 & 0,62 & 0,73 & \textbf{0,61} \\
 BM25+glosario & 0,36 & 0,56 & 0,62 & 0,70 & 0,55 \\
 \bottomrule
 \end{tabular}
@@ -296,13 +293,13 @@ BM25+glosario & 0,36 & 0,56 & 0,62 & 0,70 & 0,55 \\
 \toprule
 Método & R@10 [IC~95\%] & MRR@10 [IC~95\%] \\
 \midrule
-BM25 & 0,77 [0,62--0,90] & 0,60 [0,44--0,75] \\
-TF-IDF & 0,61 [0,44--0,76] & 0,47 [0,32--0,62] \\
-RRF & 0,72 [0,57--0,88] & 0,55 [0,39--0,71] \\
-BM25+glosario & 0,70 [0,55--0,84] & 0,55 [0,40--0,71] \\
+BM25 & 0,77 [0,63--0,89] & 0,60 [0,44--0,75] \\
+MiniLM & 0,58 [0,42--0,73] & 0,52 [0,35--0,69] \\
+RRF & 0,73 [0,59--0,86] & 0,61 [0,45--0,76] \\
+BM25+glosario & 0,70 [0,55--0,84] & 0,55 [0,40--0,70] \\
 \bottomrule
 \end{tabular}
-\caption{Bootstrap (2000~réplicas). Los IC se solapan.}
+\caption{Bootstrap (2000~réplicas, seed~42). Los IC globales se solapan.}
 \label{tab:ci}
 \end{table}
 
@@ -320,15 +317,15 @@ BM25+glosario & 0,70 [0,55--0,84] & 0,55 [0,40--0,71] \\
 \toprule
 Tipo & $N$ & \multicolumn{3}{c}{Recall@10} & \multicolumn{3}{c}{MRR@10} \\
 \cmidrule(lr){3-5}\cmidrule(lr){6-8}
- & & BM25 & TF & RRF & BM25 & TF & RRF \\
+ & & BM25 & MiniLM & RRF & BM25 & MiniLM & RRF \\
 \midrule
-everyday & 12 & 0,75 & 0,54 & 0,67 & 0,54 & 0,38 & 0,48 \\
-article\_number & 6 & 0,83 & 0,50 & 0,83 & 0,49 & 0,35 & 0,40 \\
-multi\_relevant & 6 & 0,67 & 0,61 & 0,61 & 0,72 & 0,54 & 0,66 \\
-definitional & 6 & 0,83 & 0,83 & 0,83 & 0,69 & 0,69 & 0,69 \\
+everyday & 12 & 0,75 & 0,71 & 0,71 & 0,54 & 0,64 & 0,64 \\
+article\_number & 6 & 0,83 & 0,00 & 0,67 & 0,49 & 0,00 & 0,25 \\
+multi\_relevant & 6 & 0,67 & 0,67 & 0,72 & 0,72 & 0,77 & 0,81 \\
+definitional & 6 & 0,83 & 0,83 & 0,83 & 0,69 & 0,58 & 0,72 \\
 \bottomrule
 \end{tabular}
-\caption{Por tipo de consulta.}
+\caption{Por tipo de consulta. MiniLM colapsa en \texttt{article\_number}.}
 \label{tab:bytype}
 \end{table}
 
@@ -349,59 +346,56 @@ Además de las medias, se contó en cuántas de las 30~consultas BM25 gana, empa
 \toprule
 Métrica & Rival & Gana BM25 & Empate & Pierde BM25 \\
 \midrule
-Recall@10 & TF-IDF & 6 & 24 & 0 \\
-Recall@10 & RRF & 2 & 28 & 0 \\
+Recall@10 & MiniLM & 7 & 22 & 1 \\
+Recall@10 & RRF & 2 & 27 & 1 \\
 Recall@10 & BM25+glosario & 2 & 28 & 0 \\
-MRR@10 & TF-IDF & 9 & 17 & 4 \\
-MRR@10 & RRF & 5 & 20 & 5 \\
+MRR@10 & MiniLM & 10 & 13 & 7 \\
+MRR@10 & RRF & 6 & 18 & 6 \\
 MRR@10 & BM25+glosario & 7 & 21 & 2 \\
 \bottomrule
 \end{tabular}
-\caption{Victorias por consulta ($N{=}30$). En Recall@10, BM25 nunca pierde; la mayor parte son empates.}
+\caption{Victorias por consulta ($N{=}30$). En Recall@10 BM25 casi no pierde; en MRR el intercambio con MiniLM/RRF es más parejo.}
 \label{tab:wins}
 \end{table}
 
-La diferencia media BM25 $-$ TF-IDF es $\Delta\overline{\mathrm{Recall}@10}\approx 0{,}16$ y $\Delta\overline{\mathrm{MRR}@10}\approx 0{,}12$.
-La mediana de ambas diferencias por consulta es $0$: el gap global lo empujan pocas consultas difíciles para TF-IDF, no un margen uniforme en las 30.
+La diferencia media BM25 $-$ MiniLM es $\Delta\overline{\mathrm{Recall}@10}\approx 0{,}18$ y $\Delta\overline{\mathrm{MRR}@10}\approx 0{,}07$.
+La mediana de ambas diferencias por consulta es $0$: el gap global lo empujan sobre todo las sondas \texttt{article\_number} (MiniLM en 0), no un margen uniforme en las 30.
 
 \section{Lectura desde el proceso}
 \label{sec:lectura}
-BM25 lidera en valores puntuales porque el corpus es chico/formal y muchas sondas tienen solapamiento literal.
-Eso no autoriza concluir superioridad sobre embeddings reales fuera de este banco.
+BM25 lidera el Recall@10 global porque el corpus es chico/formal y muchas sondas tienen solapamiento literal.
+Eso no autoriza generalizar a otros ramos del derecho ni a otros modelos dense.
 
-TF-IDF no cierra el gap semántico: no es dense y no resuelve q05.
-Usarlo como proxy de embeddings invalidaría la pregunta central.
-
-RRF no gana: fusiona dos rankings léxicos correlacionados y baja el MRR de 0,60 a 0,55.
+MiniLM sí es \emph{dense retrieval}: en \emph{everyday} y \emph{multi\_relevant} mejora el MRR frente a BM25 (0,64 vs.\ 0,54; 0,77 vs.\ 0,72), pero colapsa en \texttt{article\_number} (0,00): el embedding no preserva bien la identidad del número de artículo frente a BM25.
+RRF aprovecha esa mezcla: mejor MRR@10 puntual (0,61) y mejor R@1 (0,43), a costa de un Recall@10 ligeramente menor que BM25 solo.
 El glosario como reformulación automática empeora R@10 de 0,77 a 0,70: expandir términos sin garantía de relevancia tiene costo.
 
-Los fallos léxicos q02, q05 y q06 marcan el límite del matching de términos; ahí tendría sentido reintentar embeddings reales.
-El fallo q12 viene del tokenizer (dígito descartado), no de BM25 en abstracto.
-En \emph{definitional} los métodos empatan: el término head está literal en el artículo.
+Los fallos léxicos q02, q05 y q06 siguen marcando el límite ciudadano$\leftrightarrow$norma; MiniLM no los resuelve todos.
+El fallo q12 (art.~4 del decreto) es doble: BM25 pierde el dígito en el tokenizer, y MiniLM tampoco recupera el gold.
+En \emph{definitional} el Recall@10 empatan; el MRR de MiniLM baja porque el ranking del primer gold se degrada.
 
 Sin abstención, unanswered siempre recibe un top-5; en u03 aparecen ids espurios.
 El ranking no marca ``fuera de corpus''.
 
 \section{Limitaciones}
 \label{sec:limites}
-No hubo embeddings reales en la corrida archivada (HTTP~403).
-Con $N{=}30$ y IC solapados, el liderazgo es tendencia, no veredicto fuerte.
+Se usó un único encoder multilingual genérico (MiniLM), no un modelo legal-domain.
+Con $N{=}30$ y IC globales solapados, el liderazgo es tendencia, no veredicto fuerte.
 Qrels y glosario no tienen acuerdo entre anotadores.
 El HTML aporta ruido (ids espurios; art.~11 residual).
-La tokenización descarta dígitos de un carácter.
+La tokenización descarta dígitos de un carácter (afecta BM25 en q12).
 No se evaluó generación ni DeepEval.
+Streamlit Cloud puede no instalar \texttt{sentence-transformers}; allí el fallback TF-IDF sigue existiendo y debe declararse.
 
 \section{Conclusiones}
 \label{sec:conclusiones}
 Este estudio preguntó si BM25 o \emph{dense retrieval} recupera mejor artículos relevantes para consultas ciudadanas sobre la Ley~24.240 y el Decreto~1798/94.
-Con el backend realmente ejecutado ---TF-IDF en lugar de MiniLM---, BM25 obtuvo los mejores valores puntuales (Recall@10~$=$~0,77; MRR@10~$=$~0,60) frente a TF-IDF, RRF y BM25+glosario, con IC bootstrap solapados.
+Con MiniLM real (\texttt{sentence-transformers}), BM25 obtiene el mejor Recall@10 puntual (0,77) y RRF el mejor MRR@10 puntual (0,61); MiniLM solo no gana el promedio global, pero aporta en tipos semánticos y falla en consultas por número de artículo.
 
-El aporte es metodológico más que un veredicto sparse vs.\ dense.
-El trabajo deja un banco de prueba a nivel artículo, qrels tipadas con rationale, variantes con hipótesis explícitas (RRF; glosario como reformulación), un producto auditable y una lectura que separa límites léxicos, efectos de preprocesamiento y degradación dense$\rightarrow$TF-IDF.
-Lo que más pesa es ese proceso: qué se intentó, qué falló en la corrida y cómo se declaró.
+El aporte es metodológico más que un veredicto sparse vs.\ dense único.
+El trabajo deja un banco de prueba a nivel artículo, qrels tipadas con rationale, variantes con hipótesis explícitas (RRF; glosario como reformulación), un producto auditable y una lectura que separa límites léxicos, efectos de preprocesamiento y el perfil real de MiniLM por tipo de consulta.
 
-La comparación BM25 vs.\ embeddings reales sigue abierta.
-El siguiente paso concreto es repetir el mismo índice, las mismas qrels y el mismo protocolo con un modelo \emph{dense} estable, sin meter el glosario en el índice ni cambiar la unidad artículo.
+El siguiente paso concreto es probar un encoder con mejor manejo de identificadores legales (o hibridación que preserve números de artículo), sin meter el glosario en el índice ni cambiar la unidad artículo.
 
 \section*{Declaración de uso de IA}
 Asistentes de IA apoyaron implementación, organización y redacción.

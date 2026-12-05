@@ -30,13 +30,17 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
+# Hugging Face auth (needed to download MiniLM if anonymous access is blocked)
+# huggingface-cli login
+# or: export HF_TOKEN=...
+
 # 1) Chunks por artículo (+ glosario guardado, filtrado en eval)
 python src/ingest.py
 
-# 2) Probar recuperación (índice artículos)
+# 2) Probar recuperación (índice artículos) — prints dense backend
 python src/retrieve.py
 
-# 3) Métricas: Recall@k + MRR@10; unanswered aparte
+# 3) Métricas: Recall@k + MRR@10; unanswered; extended (per-query + bootstrap)
 python src/eval_retrieval.py
 
 # 4) App (prefer project-root entry for Streamlit Cloud)
@@ -51,14 +55,14 @@ streamlit run streamlit_app.py
 - Main file path: `Semestre2/Lenguaje/TP_NLP_RAG_Legal/streamlit_app.py`
 - Access: **Public** (so the professor can open the URL without signing in)
 
-
-Si `sentence-transformers` no está disponible, el índice denso usa **TF-IDF** como fallback (queda registrado en `data/processed/index_meta.json`).
+Dense backend: `sentence-transformers` with `paraphrase-multilingual-MiniLM-L12-v2` when the model loads.
+If download/import fails, the code falls back to **TF-IDF** and records it in `data/processed/index_meta.json` (never reported as embeddings).
 
 ## Evaluación (alineada a feedback de cátedra)
 
 - Qrels en `data/annotations/qrels.jsonl`: `type`, `has_answer`, `relevant_ids` (solo artículos), `rationale`.
-- Métodos: BM25, dense, RRF, y **BM25 + glosario (reformulación)** como variante separada.
-- Resultados: `results/retrieval_metrics.json` (incluye análisis de consultas sin respuesta).
+- Métodos: BM25, dense (MiniLM), RRF, y **BM25 + glosario (reformulación)** como variante separada.
+- Resultados: `results/retrieval_metrics.json` y `results/retrieval_metrics_extended.json` (por consulta + bootstrap 2000).
 
 ## Propuesta
 

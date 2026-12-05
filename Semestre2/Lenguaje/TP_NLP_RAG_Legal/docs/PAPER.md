@@ -1,12 +1,14 @@
-# BM25 frente a una variante vectorial léxica en un buscador legal acotado en español: evaluación de recuperación sobre la Ley 24.240 y el Decreto 1798/94
+# BM25 frente a dense retrieval (MiniLM) en un buscador legal acotado en español: evaluación de recuperación sobre la Ley 24.240 y el Decreto 1798/94
 
 Jesús Medina  
 Universidad de Palermo · Procesamiento del Lenguaje Natural (2026)  
 Modalidad A (Implementación) · Línea 7: Sistema RAG y evaluación de recuperación
 
+> Canonical deliverable: `docs/PAPER.pdf` (from `docs/latex/paper.tex`). This Markdown mirror is secondary.
+
 ## 1. Resumen
 
-Se construye y evalúa un buscador legal acotado (Ley 24.240 + Decreto 1798/94) para consultas ciudadanas en español. El desarrollo metodológico documenta el código y las decisiones: ingesta HTML, campos indexables, tokenización, BM25, intento denso vía MiniLM con fallback TF-IDF declarado, RRF, glosario como reformulación, qrels tipadas, evaluación, tests y Streamlit. Sobre 144 artículos y 30 consultas respondibles, BM25 obtiene los mejores valores puntuales (Recall@10 = 0,77; MRR@10 = 0,60); los IC bootstrap se solapan.
+Se construyó y evaluó un buscador legal acotado (Ley 24.240 + Decreto 1798/94) para consultas ciudadanas en español, midiendo solo recuperación de artículos. Dense retrieval usa `paraphrase-multilingual-MiniLM-L12-v2` (`sentence-transformers`); el código declara fallback TF-IDF si el modelo no carga. Sobre 144 artículos y 30 consultas respondibles: BM25 Recall@10 = 0,77; RRF MRR@10 = 0,61; MiniLM 0,58 / 0,52. Los IC bootstrap se solapan a nivel global; MiniLM colapsa en consultas `article_number` (Recall@10 = 0).
 
 ## 2. Introducción
 
@@ -14,7 +16,7 @@ Quien consulta una norma sin formación jurídica escribe en lenguaje cotidiano,
 
 Este trabajo estudia ese problema en un corpus acotado de defensa del consumidor. La pregunta de partida es: ¿BM25 o recuperación densa recupera mejor artículos relevantes para preguntas ciudadanas en español sobre la Ley 24.240 y el Decreto 1798/94? Como extensiones se incorporan una fusión por RRF y una variante con glosario.
 
-Los resultados responden a esa pregunta solo en parte, porque la variante densa no se ejecutó con embeddings. Lo que el trabajo aporta es un banco de prueba reproducible a nivel artículo y una medición honesta de lo que el pipeline actual puede sostener.
+Los resultados muestran que BM25 sigue liderando el Recall@10 global con MiniLM real, pero el perfil por tipo de consulta importa: MiniLM ayuda en sondas semánticas y falla cuando la consulta es un número de artículo. El aporte es el banco de prueba reproducible y esa lectura por tipo.
 
 ## 3. Problema y objetivos
 

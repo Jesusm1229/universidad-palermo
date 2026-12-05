@@ -2,7 +2,8 @@
   "config": {
     "index": "articles_only",
     "n_chunks": 144,
-    "dense_backend": "tfidf-fallback",
+    "dense_backend": "sentence-transformers",
+    "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
     "n_answered": 30,
     "n_unanswered": 5,
     "spurious_chunk_ids": [
@@ -22,153 +23,174 @@
     {
       "method": "bm25",
       "n_queries": 30,
-      "recall@10": 0.7666666666666667,
-      "mrr@10": 0.5956481481481481,
       "recall@1": 0.39444444444444443,
       "recall@3": 0.611111111111111,
-      "recall@5": 0.65
+      "recall@5": 0.65,
+      "recall@10": 0.7666666666666667,
+      "mrr@10": 0.5956481481481481
     },
     {
-      "method": "dense:tfidf-fallback",
+      "method": "dense:sentence-transformers",
       "n_queries": 30,
-      "recall@10": 0.6055555555555555,
-      "mrr@10": 0.4709656084656085,
-      "recall@1": 0.31666666666666665,
-      "recall@3": 0.45555555555555555,
-      "recall@5": 0.5055555555555555
+      "recall@1": 0.36111111111111105,
+      "recall@3": 0.4388888888888889,
+      "recall@5": 0.5222222222222223,
+      "recall@10": 0.5833333333333334,
+      "mrr@10": 0.5228703703703703
     },
     {
       "method": "rrf",
       "n_queries": 30,
-      "recall@10": 0.7222222222222221,
-      "mrr@10": 0.5454497354497353,
-      "recall@1": 0.3777777777777777,
-      "recall@3": 0.4722222222222222,
-      "recall@5": 0.5222222222222223
+      "recall@1": 0.42777777777777776,
+      "recall@3": 0.5722222222222222,
+      "recall@5": 0.6166666666666667,
+      "recall@10": 0.7277777777777777,
+      "mrr@10": 0.6100396825396825
     },
     {
       "method": "bm25+glossary_reformulation",
       "n_queries": 30,
-      "recall@10": 0.7,
-      "mrr@10": 0.5503703703703703,
       "recall@1": 0.36111111111111105,
       "recall@3": 0.5611111111111111,
-      "recall@5": 0.6166666666666667
+      "recall@5": 0.6166666666666667,
+      "recall@10": 0.7,
+      "mrr@10": 0.5503703703703703
     }
   ],
   "bootstrap_ci": {
     "bm25": {
-      "recall@10": {
-        "mean": 0.7666666666666667,
-        "ci95_low": 0.6222222222222221,
-        "ci95_high": 0.9,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "mrr@10": {
-        "mean": 0.5956481481481481,
-        "ci95_low": 0.44145833333333334,
-        "ci95_high": 0.7459305555555555,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
       "recall@1": {
         "mean": 0.39444444444444443,
-        "ci95_low": 0.23888888888888887,
-        "ci95_high": 0.5611111111111111,
+        "ci95_low": 0.24444444444444444,
+        "ci95_high": 0.55,
         "n": 30,
         "n_bootstrap": 2000
       },
       "recall@3": {
         "mean": 0.611111111111111,
-        "ci95_low": 0.4388888888888889,
-        "ci95_high": 0.7777777777777778,
+        "ci95_low": 0.43333333333333335,
+        "ci95_high": 0.7833333333333333,
         "n": 30,
         "n_bootstrap": 2000
       },
       "recall@5": {
         "mean": 0.65,
-        "ci95_low": 0.4888888888888889,
-        "ci95_high": 0.8055555555555556,
+        "ci95_low": 0.49430555555555555,
+        "ci95_high": 0.8001388888888882,
         "n": 30,
         "n_bootstrap": 2000
-      }
-    },
-    "dense:tfidf-fallback": {
+      },
       "recall@10": {
-        "mean": 0.6055555555555555,
-        "ci95_low": 0.4444444444444445,
-        "ci95_high": 0.7611111111111111,
+        "mean": 0.7666666666666667,
+        "ci95_low": 0.6276388888888889,
+        "ci95_high": 0.8945833333333325,
         "n": 30,
         "n_bootstrap": 2000
       },
       "mrr@10": {
-        "mean": 0.4709656084656085,
-        "ci95_low": 0.32420304232804237,
-        "ci95_high": 0.6191253306878307,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "recall@1": {
-        "mean": 0.31666666666666665,
-        "ci95_low": 0.16666666666666666,
-        "ci95_high": 0.4666666666666667,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "recall@3": {
-        "mean": 0.45555555555555555,
-        "ci95_low": 0.28888888888888886,
-        "ci95_high": 0.6277777777777778,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "recall@5": {
-        "mean": 0.5055555555555555,
-        "ci95_low": 0.33888888888888885,
-        "ci95_high": 0.6666666666666666,
+        "mean": 0.5956481481481481,
+        "ci95_low": 0.44266203703703705,
+        "ci95_high": 0.7488888888888888,
         "n": 30,
         "n_bootstrap": 2000
       }
     },
-    "rrf": {
-      "recall@10": {
-        "mean": 0.7222222222222221,
-        "ci95_low": 0.5666666666666667,
-        "ci95_high": 0.8777777777777778,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "mrr@10": {
-        "mean": 0.5454497354497353,
-        "ci95_low": 0.388313492063492,
-        "ci95_high": 0.7058809523809525,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
+    "dense:sentence-transformers": {
       "recall@1": {
-        "mean": 0.3777777777777777,
+        "mean": 0.36111111111111105,
         "ci95_low": 0.21666666666666667,
-        "ci95_high": 0.5444444444444444,
+        "ci95_high": 0.5166666666666667,
         "n": 30,
         "n_bootstrap": 2000
       },
       "recall@3": {
-        "mean": 0.4722222222222222,
-        "ci95_low": 0.31666666666666665,
-        "ci95_high": 0.6388888888888888,
+        "mean": 0.4388888888888889,
+        "ci95_low": 0.28888888888888886,
+        "ci95_high": 0.6001388888888881,
         "n": 30,
         "n_bootstrap": 2000
       },
       "recall@5": {
         "mean": 0.5222222222222223,
-        "ci95_low": 0.3611111111111111,
-        "ci95_high": 0.6944444444444444,
+        "ci95_low": 0.3555555555555555,
+        "ci95_high": 0.6999999999999998,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "recall@10": {
+        "mean": 0.5833333333333334,
+        "ci95_low": 0.4166666666666667,
+        "ci95_high": 0.7333333333333333,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "mrr@10": {
+        "mean": 0.5228703703703703,
+        "ci95_low": 0.3520254629629629,
+        "ci95_high": 0.6858634259259258,
+        "n": 30,
+        "n_bootstrap": 2000
+      }
+    },
+    "rrf": {
+      "recall@1": {
+        "mean": 0.42777777777777776,
+        "ci95_low": 0.26666666666666666,
+        "ci95_high": 0.5833333333333334,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "recall@3": {
+        "mean": 0.5722222222222222,
+        "ci95_low": 0.4166666666666667,
+        "ci95_high": 0.7333333333333333,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "recall@5": {
+        "mean": 0.6166666666666667,
+        "ci95_low": 0.4609722222222222,
+        "ci95_high": 0.7777777777777778,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "recall@10": {
+        "mean": 0.7277777777777777,
+        "ci95_low": 0.5887499999999999,
+        "ci95_high": 0.861111111111111,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "mrr@10": {
+        "mean": 0.6100396825396825,
+        "ci95_low": 0.4495009920634921,
+        "ci95_high": 0.7575734126984125,
         "n": 30,
         "n_bootstrap": 2000
       }
     },
     "bm25+glossary_reformulation": {
+      "recall@1": {
+        "mean": 0.36111111111111105,
+        "ci95_low": 0.20555555555555555,
+        "ci95_high": 0.5222222222222223,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "recall@3": {
+        "mean": 0.5611111111111111,
+        "ci95_low": 0.4,
+        "ci95_high": 0.7222222222222221,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
+      "recall@5": {
+        "mean": 0.6166666666666667,
+        "ci95_low": 0.45555555555555555,
+        "ci95_high": 0.7666666666666667,
+        "n": 30,
+        "n_bootstrap": 2000
+      },
       "recall@10": {
         "mean": 0.7,
         "ci95_low": 0.55,
@@ -178,347 +200,130 @@
       },
       "mrr@10": {
         "mean": 0.5503703703703703,
-        "ci95_low": 0.40477777777777774,
-        "ci95_high": 0.7055833333333332,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "recall@1": {
-        "mean": 0.36111111111111105,
-        "ci95_low": 0.2111111111111111,
-        "ci95_high": 0.5333333333333333,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "recall@3": {
-        "mean": 0.5611111111111111,
-        "ci95_low": 0.3944444444444445,
-        "ci95_high": 0.7277777777777777,
-        "n": 30,
-        "n_bootstrap": 2000
-      },
-      "recall@5": {
-        "mean": 0.6166666666666667,
-        "ci95_low": 0.4611111111111111,
-        "ci95_high": 0.7722222222222223,
+        "ci95_low": 0.39775,
+        "ci95_high": 0.6955740740740739,
         "n": 30,
         "n_bootstrap": 2000
       }
     }
   },
   "metrics_by_query_type": {
-    "article_number": {
-      "bm25": {
-        "n": 6,
+    "article_number": [
+      {
+        "method": "bm25",
+        "n_queries": 6,
+        "recall@1": 0.3333333333333333,
+        "recall@3": 0.6666666666666666,
+        "recall@5": 0.6666666666666666,
         "recall@10": 0.8333333333333334,
-        "mrr@10": 0.49074074074074076,
-        "recall@10_ci95": {
-          "mean": 0.8333333333333334,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.49074074074074076,
-          "ci95_low": 0.1851851851851852,
-          "ci95_high": 0.8055555555555557,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.49074074074074076
       },
-      "dense:tfidf-fallback": {
-        "n": 6,
-        "recall@10": 0.5,
-        "mrr@10": 0.35185185185185186,
-        "recall@10_ci95": {
-          "mean": 0.5,
-          "ci95_low": 0.16666666666666666,
-          "ci95_high": 0.8333333333333334,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.35185185185185186,
-          "ci95_low": 0.018518518518518517,
-          "ci95_high": 0.7037037037037036,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+      {
+        "method": "dense:sentence-transformers",
+        "n_queries": 6,
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0
       },
-      "rrf": {
-        "n": 6,
-        "recall@10": 0.8333333333333334,
-        "mrr@10": 0.40343915343915343,
-        "recall@10_ci95": {
-          "mean": 0.8333333333333334,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.40343915343915343,
-          "ci95_low": 0.09788359788359786,
-          "ci95_high": 0.7222222222222222,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
-      },
-      "bm25+glossary_reformulation": {
-        "n": 6,
+      {
+        "method": "rrf",
+        "n_queries": 6,
+        "recall@1": 0.16666666666666666,
+        "recall@3": 0.16666666666666666,
+        "recall@5": 0.3333333333333333,
         "recall@10": 0.6666666666666666,
-        "mrr@10": 0.3796296296296296,
-        "recall@10_ci95": {
-          "mean": 0.6666666666666666,
-          "ci95_low": 0.3333333333333333,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.3796296296296296,
-          "ci95_low": 0.0462962962962963,
-          "ci95_high": 0.7129629629629629,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.24861111111111112
       }
-    },
-    "definitional": {
-      "bm25": {
-        "n": 6,
+    ],
+    "definitional": [
+      {
+        "method": "bm25",
+        "n_queries": 6,
+        "recall@1": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "recall@5": 0.6666666666666666,
         "recall@10": 0.8333333333333334,
-        "mrr@10": 0.6875,
-        "recall@10_ci95": {
-          "mean": 0.8333333333333334,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.6875,
-          "ci95_low": 0.3541666666666667,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.6875
       },
-      "dense:tfidf-fallback": {
-        "n": 6,
+      {
+        "method": "dense:sentence-transformers",
+        "n_queries": 6,
+        "recall@1": 0.5,
+        "recall@3": 0.5,
+        "recall@5": 0.8333333333333334,
         "recall@10": 0.8333333333333334,
-        "mrr@10": 0.6944444444444445,
-        "recall@10_ci95": {
-          "mean": 0.8333333333333334,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.6944444444444445,
-          "ci95_low": 0.3611111111111111,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.5750000000000001
       },
-      "rrf": {
-        "n": 6,
+      {
+        "method": "rrf",
+        "n_queries": 6,
+        "recall@1": 0.6666666666666666,
+        "recall@3": 0.8333333333333334,
+        "recall@5": 0.8333333333333334,
         "recall@10": 0.8333333333333334,
-        "mrr@10": 0.6944444444444445,
-        "recall@10_ci95": {
-          "mean": 0.8333333333333334,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.6944444444444445,
-          "ci95_low": 0.3333333333333333,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
-      },
-      "bm25+glossary_reformulation": {
-        "n": 6,
-        "recall@10": 0.8333333333333334,
-        "mrr@10": 0.8333333333333334,
-        "recall@10_ci95": {
-          "mean": 0.8333333333333334,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.8333333333333334,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.7222222222222222
       }
-    },
-    "everyday": {
-      "bm25": {
-        "n": 12,
+    ],
+    "everyday": [
+      {
+        "method": "bm25",
+        "n_queries": 12,
+        "recall@1": 0.3333333333333333,
+        "recall@3": 0.625,
+        "recall@5": 0.6666666666666666,
         "recall@10": 0.75,
-        "mrr@10": 0.5416666666666666,
-        "recall@10_ci95": {
-          "mean": 0.75,
-          "ci95_low": 0.5,
-          "ci95_high": 1.0,
-          "n": 12,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.5416666666666666,
-          "ci95_low": 0.3055555555555555,
-          "ci95_high": 0.7916666666666666,
-          "n": 12,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.5416666666666666
       },
-      "dense:tfidf-fallback": {
-        "n": 12,
-        "recall@10": 0.5416666666666666,
-        "mrr@10": 0.3819444444444444,
-        "recall@10_ci95": {
-          "mean": 0.5416666666666666,
-          "ci95_low": 0.2906250000000001,
-          "ci95_high": 0.7916666666666666,
-          "n": 12,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.3819444444444444,
-          "ci95_low": 0.16666666666666666,
-          "ci95_high": 0.6249999999999999,
-          "n": 12,
-          "n_bootstrap": 2000
-        }
+      {
+        "method": "dense:sentence-transformers",
+        "n_queries": 12,
+        "recall@1": 0.5,
+        "recall@3": 0.5833333333333334,
+        "recall@5": 0.625,
+        "recall@10": 0.7083333333333334,
+        "mrr@10": 0.6354166666666666
       },
-      "rrf": {
-        "n": 12,
-        "recall@10": 0.6666666666666666,
-        "mrr@10": 0.48333333333333334,
-        "recall@10_ci95": {
-          "mean": 0.6666666666666666,
-          "ci95_low": 0.4166666666666667,
-          "ci95_high": 0.9166666666666666,
-          "n": 12,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.48333333333333334,
-          "ci95_low": 0.2416666666666667,
-          "ci95_high": 0.75,
-          "n": 12,
-          "n_bootstrap": 2000
-        }
-      },
-      "bm25+glossary_reformulation": {
-        "n": 12,
-        "recall@10": 0.6666666666666666,
-        "mrr@10": 0.4861111111111111,
-        "recall@10_ci95": {
-          "mean": 0.6666666666666666,
-          "ci95_low": 0.4166666666666667,
-          "ci95_high": 0.9166666666666666,
-          "n": 12,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.4861111111111111,
-          "ci95_low": 0.25,
-          "ci95_high": 0.7222222222222222,
-          "n": 12,
-          "n_bootstrap": 2000
-        }
+      {
+        "method": "rrf",
+        "n_queries": 12,
+        "recall@1": 0.5,
+        "recall@3": 0.625,
+        "recall@5": 0.625,
+        "recall@10": 0.7083333333333334,
+        "mrr@10": 0.6369047619047619
       }
-    },
-    "multi_relevant": {
-      "bm25": {
-        "n": 6,
+    ],
+    "multi_relevant": [
+      {
+        "method": "bm25",
+        "n_queries": 6,
+        "recall@1": 0.3055555555555555,
+        "recall@3": 0.47222222222222215,
+        "recall@5": 0.5833333333333334,
         "recall@10": 0.6666666666666666,
-        "mrr@10": 0.7166666666666667,
-        "recall@10_ci95": {
-          "mean": 0.6666666666666666,
-          "ci95_low": 0.47222222222222227,
-          "ci95_high": 0.8888888888888888,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.7166666666666667,
-          "ci95_low": 0.4166666666666667,
-          "ci95_high": 1.0,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.7166666666666667
       },
-      "dense:tfidf-fallback": {
-        "n": 6,
-        "recall@10": 0.611111111111111,
-        "mrr@10": 0.5446428571428571,
-        "recall@10_ci95": {
-          "mean": 0.611111111111111,
-          "ci95_low": 0.38888888888888884,
-          "ci95_high": 0.8333333333333334,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.5446428571428571,
-          "ci95_low": 0.25595238095238093,
-          "ci95_high": 0.8333333333333334,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
-      },
-      "rrf": {
-        "n": 6,
-        "recall@10": 0.611111111111111,
-        "mrr@10": 0.6626984126984127,
-        "recall@10_ci95": {
-          "mean": 0.611111111111111,
-          "ci95_low": 0.38888888888888884,
-          "ci95_high": 0.8333333333333334,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.6626984126984127,
-          "ci95_low": 0.376984126984127,
-          "ci95_high": 0.9166666666666666,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
-      },
-      "bm25+glossary_reformulation": {
-        "n": 6,
+      {
+        "method": "dense:sentence-transformers",
+        "n_queries": 6,
+        "recall@1": 0.3055555555555555,
+        "recall@3": 0.5277777777777778,
+        "recall@5": 0.5277777777777778,
         "recall@10": 0.6666666666666666,
-        "mrr@10": 0.5666666666666668,
-        "recall@10_ci95": {
-          "mean": 0.6666666666666666,
-          "ci95_low": 0.47222222222222227,
-          "ci95_high": 0.8888888888888888,
-          "n": 6,
-          "n_bootstrap": 2000
-        },
-        "mrr@10_ci95": {
-          "mean": 0.5666666666666668,
-          "ci95_low": 0.3,
-          "ci95_high": 0.8333333333333334,
-          "n": 6,
-          "n_bootstrap": 2000
-        }
+        "mrr@10": 0.7685185185185185
+      },
+      {
+        "method": "rrf",
+        "n_queries": 6,
+        "recall@1": 0.3055555555555555,
+        "recall@3": 0.611111111111111,
+        "recall@5": 0.6666666666666666,
+        "recall@10": 0.7222222222222222,
+        "mrr@10": 0.8055555555555557
       }
-    }
+    ]
   },
   "per_query": [
     {
@@ -548,7 +353,7 @@
             "ley_24240_art_43"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
@@ -556,15 +361,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_1",
-            "ley_24240_art_54",
-            "decreto_1798_94_art_11",
+            "ley_24240_art_52",
             "ley_24240_art_3",
-            "ley_24240_art_32",
-            "ley_24240_art_43",
-            "ley_24240_art_53",
-            "ley_24240_art_31",
-            "ley_24240_art_50",
-            "ley_24240_art_4"
+            "ley_24240_art_52_bis",
+            "decreto_1798_94_art_52",
+            "decreto_1798_94_art_34",
+            "ley_24240_art_55",
+            "ley_24240_art_2325",
+            "decreto_1798_94_art_37",
+            "decreto_1798_94_art_32"
           ]
         },
         "rrf": {
@@ -575,15 +380,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_1",
+            "ley_24240_art_52",
             "ley_24240_art_3",
-            "ley_24240_art_32",
-            "ley_24240_art_43",
-            "ley_24240_art_4",
-            "ley_24240_art_53",
+            "ley_24240_art_34",
+            "ley_24240_art_8",
+            "ley_24240_art_10_quater",
+            "ley_24240_art_36",
             "decreto_1798_94_art_23",
-            "ley_24240_art_10_ter",
-            "ley_24240_art_50",
-            "ley_24240_art_10"
+            "ley_24240_art_52_bis",
+            "decreto_1798_94_art_52"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -634,23 +439,23 @@
             "ley_24240_art_36"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_34",
-            "ley_24240_art_13",
-            "ley_24240_art_36",
-            "ley_24240_art_41",
+            "decreto_1798_94_art_32",
             "ley_24240_art_10",
+            "ley_24240_art_36",
+            "decreto_1798_94_art_7",
+            "ley_24240_art_8",
+            "ley_24240_art_32",
             "decreto_1798_94_art_10",
-            "ley_24240_art_54",
-            "ley_24240_art_53",
-            "ley_24240_art_30_bis",
-            "ley_24240_art_45"
+            "ley_24240_art_7",
+            "decreto_1798_94_art_34",
+            "ley_24240_art_58"
           ]
         },
         "rrf": {
@@ -660,15 +465,15 @@
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_34",
-            "ley_24240_art_13",
-            "ley_24240_art_41",
             "ley_24240_art_10",
+            "ley_24240_art_32",
             "ley_24240_art_36",
             "decreto_1798_94_art_10",
-            "ley_24240_art_53",
-            "ley_24240_art_32",
-            "ley_24240_art_25",
+            "ley_24240_art_34",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_41",
+            "ley_24240_art_13",
+            "decreto_1798_94_art_7",
             "ley_24240_art_1"
           ]
         },
@@ -720,42 +525,42 @@
             "ley_24240_art_2"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_25",
-            "ley_24240_art_27",
-            "ley_24240_art_3",
-            "ley_24240_art_53",
-            "ley_24240_art_43",
-            "ley_24240_art_45",
-            "ley_24240_art_10",
-            "ley_24240_art_10_ter",
-            "ley_24240_art_50",
-            "decreto_1798_94_art_14"
+            "ley_24240_art_52_bis",
+            "ley_24240_art_48",
+            "decreto_1798_94_art_37",
+            "ley_24240_art_52",
+            "decreto_1798_94_art_48",
+            "ley_24240_art_51",
+            "ley_24240_art_30",
+            "decreto_1798_94_art_41",
+            "decreto_1798_94_art_39",
+            "ley_24240_art_10_quater"
           ]
         },
         "rrf": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
-          "recall@10": 0.0,
-          "mrr@10": 0.0,
+          "recall@10": 1.0,
+          "mrr@10": 0.14285714285714285,
           "top10": [
-            "ley_24240_art_27",
-            "ley_24240_art_25",
-            "ley_24240_art_3",
             "ley_24240_art_50",
-            "ley_24240_art_43",
-            "ley_24240_art_53",
-            "ley_24240_art_10",
-            "ley_24240_art_54_bis",
-            "ley_24240_art_2",
-            "ley_24240_art_8"
+            "ley_24240_art_46",
+            "ley_24240_art_27",
+            "ley_24240_art_52_bis",
+            "ley_24240_art_25",
+            "ley_24240_art_48",
+            "ley_24240_art_8_bis",
+            "decreto_1798_94_art_37",
+            "ley_24240_art_56",
+            "ley_24240_art_52"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -806,23 +611,23 @@
             "decreto_1798_94_art_65"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 0.0,
+        "dense:sentence-transformers": {
+          "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.5,
+          "mrr@10": 1.0,
           "top10": [
-            "ley_24240_art_51",
             "ley_24240_art_40",
-            "ley_24240_art_32",
-            "decreto_1798_94_art_27",
+            "ley_24240_art_17",
+            "ley_24240_art_40_bis",
             "ley_24240_art_15",
-            "ley_24240_art_38",
-            "ley_24240_art_52_bis",
-            "ley_24240_art_31",
-            "ley_24240_art_6",
-            "ley_24240_art_53"
+            "decreto_1798_94_art_15",
+            "ley_24240_art_9",
+            "decreto_1798_94_art_48",
+            "ley_24240_art_23",
+            "decreto_1798_94_art_42",
+            "ley_24240_art_20"
           ]
         },
         "rrf": {
@@ -834,14 +639,14 @@
           "top10": [
             "ley_24240_art_40",
             "ley_24240_art_15",
-            "ley_24240_art_52_bis",
+            "ley_24240_art_40_bis",
+            "decreto_1798_94_art_64",
+            "decreto_1798_94_art_51",
+            "ley_24240_art_17",
             "ley_24240_art_10_bis",
             "ley_24240_art_22",
-            "ley_24240_art_40_bis",
-            "decreto_1798_94_art_52",
-            "ley_24240_art_51",
-            "ley_24240_art_32",
-            "decreto_1798_94_art_27"
+            "ley_24240_art_52_bis",
+            "decreto_1798_94_art_15"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -892,23 +697,23 @@
             "decreto_1798_94_art_57"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
-          "recall@10": 0.0,
-          "mrr@10": 0.0,
+          "recall@10": 1.0,
+          "mrr@10": 0.125,
           "top10": [
-            "ley_24240_art_8",
-            "decreto_1798_94_art_17",
-            "decreto_1798_94_art_53",
-            "ley_24240_art_33",
-            "ley_24240_art_2325",
-            "decreto_1798_94_art_54",
-            "decreto_1798_94_art_13",
-            "decreto_1798_94_art_40",
-            "ley_24240_art_50",
-            "ley_24240_art_10_quater"
+            "decreto_1798_94_art_34",
+            "decreto_1798_94_art_15",
+            "ley_24240_art_17",
+            "ley_24240_art_35",
+            "ley_24240_art_15",
+            "ley_24240_art_26",
+            "ley_24240_art_16",
+            "ley_24240_art_34",
+            "ley_24240_art_30",
+            "ley_24240_art_9"
           ]
         },
         "rrf": {
@@ -918,16 +723,16 @@
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "decreto_1798_94_art_53",
-            "decreto_1798_94_art_54",
             "decreto_1798_94_art_66",
-            "ley_24240_art_8",
+            "decreto_1798_94_art_34",
             "decreto_1798_94_art_65",
-            "decreto_1798_94_art_17",
+            "decreto_1798_94_art_15",
             "decreto_1798_94_art_64",
+            "ley_24240_art_17",
             "decreto_1798_94_art_63",
-            "ley_24240_art_33",
-            "decreto_1798_94_art_62"
+            "ley_24240_art_35",
+            "decreto_1798_94_art_62",
+            "ley_24240_art_15"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -978,7 +783,7 @@
             "decreto_1798_94_art_65"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
@@ -986,15 +791,15 @@
           "mrr@10": 0.0,
           "top10": [
             "decreto_1798_94_art_10",
-            "ley_24240_art_21",
             "ley_24240_art_36",
-            "ley_24240_art_56",
+            "ley_24240_art_2325",
+            "decreto_1798_94_art_55",
+            "ley_24240_art_54_bis",
             "ley_24240_art_34",
-            "ley_24240_art_45",
-            "ley_24240_art_54",
-            "ley_24240_art_47",
-            "ley_24240_art_31",
-            "ley_24240_art_25"
+            "decreto_1798_94_art_11",
+            "decreto_1798_94_art_14",
+            "ley_24240_art_8",
+            "ley_24240_art_7"
           ]
         },
         "rrf": {
@@ -1005,15 +810,15 @@
           "mrr@10": 0.0,
           "top10": [
             "decreto_1798_94_art_10",
-            "ley_24240_art_21",
             "ley_24240_art_36",
             "ley_24240_art_34",
-            "ley_24240_art_56",
-            "ley_24240_art_25",
+            "ley_24240_art_21",
+            "ley_24240_art_2325",
             "ley_24240_art_1",
-            "ley_24240_art_45",
-            "ley_24240_art_54",
-            "decreto_1798_94_art_66"
+            "decreto_1798_94_art_55",
+            "ley_24240_art_54_bis",
+            "ley_24240_art_25",
+            "ley_24240_art_56"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1064,42 +869,42 @@
             "ley_24240_art_63"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
-          "recall@3": 0.0,
-          "recall@5": 0.0,
-          "recall@10": 0.0,
-          "mrr@10": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr@10": 0.5,
           "top10": [
-            "ley_24240_art_40",
-            "ley_24240_art_3",
-            "decreto_1798_94_art_7",
-            "ley_24240_art_31",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_30",
-            "ley_24240_art_4",
-            "ley_24240_art_54",
             "ley_24240_art_40_bis",
-            "ley_24240_art_32"
+            "ley_24240_art_5",
+            "ley_24240_art_6",
+            "ley_24240_art_40",
+            "ley_24240_art_16",
+            "decreto_1798_94_art_41",
+            "decreto_1798_94_art_15",
+            "decreto_1798_94_art_29",
+            "decreto_1798_94_art_39",
+            "decreto_1798_94_art_58"
           ]
         },
         "rrf": {
-          "recall@1": 0.0,
-          "recall@3": 0.0,
-          "recall@5": 0.0,
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.1,
+          "mrr@10": 1.0,
           "top10": [
-            "ley_24240_art_3",
-            "ley_24240_art_10_bis",
-            "decreto_1798_94_art_7",
+            "ley_24240_art_5",
             "ley_24240_art_40_bis",
-            "ley_24240_art_50",
-            "ley_24240_art_65",
-            "ley_24240_art_2",
-            "ley_24240_art_41",
-            "ley_24240_art_43",
-            "ley_24240_art_5"
+            "ley_24240_art_6",
+            "ley_24240_art_1",
+            "ley_24240_art_10_bis",
+            "ley_24240_art_3",
+            "ley_24240_art_40",
+            "decreto_1798_94_art_7",
+            "ley_24240_art_16",
+            "decreto_1798_94_art_41"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1151,42 +956,42 @@
             "decreto_1798_94_art_7"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 0.0,
+        "dense:sentence-transformers": {
+          "recall@1": 0.5,
           "recall@3": 0.5,
           "recall@5": 0.5,
           "recall@10": 0.5,
-          "mrr@10": 0.5,
+          "mrr@10": 1.0,
           "top10": [
-            "decreto_1798_94_art_7",
             "ley_24240_art_37",
-            "ley_24240_art_36",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_31",
-            "ley_24240_art_45",
-            "ley_24240_art_43",
-            "ley_24240_art_8",
+            "ley_24240_art_39",
+            "ley_24240_art_24",
+            "ley_24240_art_54",
             "ley_24240_art_38",
-            "ley_24240_art_34"
+            "ley_24240_art_2325",
+            "ley_24240_art_7",
+            "ley_24240_art_10_bis",
+            "decreto_1798_94_art_45",
+            "decreto_1798_94_art_37"
           ]
         },
         "rrf": {
           "recall@1": 0.5,
           "recall@3": 0.5,
           "recall@5": 0.5,
-          "recall@10": 1.0,
+          "recall@10": 0.5,
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_37",
-            "ley_24240_art_10_bis",
-            "decreto_1798_94_art_7",
-            "ley_24240_art_36",
+            "ley_24240_art_39",
             "ley_24240_art_38",
+            "ley_24240_art_10_bis",
+            "ley_24240_art_24",
             "ley_24240_art_52_bis",
-            "ley_24240_art_3",
-            "ley_24240_art_31",
-            "ley_24240_art_43",
-            "ley_24240_art_8"
+            "ley_24240_art_2325",
+            "decreto_1798_94_art_7",
+            "decreto_1798_94_art_53",
+            "ley_24240_art_32"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1237,7 +1042,26 @@
             "ley_24240_art_8"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "recall@10": 0.0,
+          "mrr@10": 0.0,
+          "top10": [
+            "decreto_1798_94_art_54",
+            "ley_24240_art_169",
+            "decreto_1798_94_art_13",
+            "decreto_1798_94_art_39",
+            "ley_24240_art_2176",
+            "decreto_1798_94_art_31",
+            "decreto_1798_94_art_40",
+            "decreto_1798_94_art_29",
+            "decreto_1798_94_art_41",
+            "decreto_1798_94_art_28"
+          ]
+        },
+        "rrf": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
@@ -1245,34 +1069,15 @@
           "mrr@10": 0.0,
           "top10": [
             "ley_24240_art_63",
-            "ley_24240_art_3",
+            "decreto_1798_94_art_54",
             "ley_24240_art_50",
+            "ley_24240_art_169",
             "ley_24240_art_41",
-            "ley_24240_art_43",
-            "ley_24240_art_54_bis",
-            "ley_24240_art_2",
-            "ley_24240_art_53",
-            "ley_24240_art_25",
-            "ley_24240_art_10"
-          ]
-        },
-        "rrf": {
-          "recall@1": 0.0,
-          "recall@3": 0.0,
-          "recall@5": 0.0,
-          "recall@10": 1.0,
-          "mrr@10": 0.1111111111111111,
-          "top10": [
-            "ley_24240_art_63",
-            "ley_24240_art_50",
+            "decreto_1798_94_art_13",
             "ley_24240_art_3",
-            "ley_24240_art_41",
+            "decreto_1798_94_art_39",
             "ley_24240_art_54_bis",
-            "ley_24240_art_43",
-            "ley_24240_art_2",
-            "ley_24240_art_27",
-            "ley_24240_art_1",
-            "ley_24240_art_53"
+            "ley_24240_art_2176"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1323,42 +1128,42 @@
             "decreto_1798_94_art_45"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "decreto_1798_94_art_45",
-            "ley_24240_art_4",
-            "ley_24240_art_43",
             "ley_24240_art_3",
-            "ley_24240_art_37",
-            "ley_24240_art_36",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_41",
-            "ley_24240_art_56",
-            "ley_24240_art_1"
+            "decreto_1798_94_art_29",
+            "decreto_1798_94_art_31",
+            "decreto_1798_94_art_40",
+            "decreto_1798_94_art_39",
+            "decreto_1798_94_art_28",
+            "decreto_1798_94_art_24",
+            "decreto_1798_94_art_35",
+            "ley_24240_art_54_bis",
+            "ley_24240_art_10_quater"
           ]
         },
         "rrf": {
           "recall@1": 0.0,
           "recall@3": 0.0,
-          "recall@5": 0.0,
+          "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.14285714285714285,
+          "mrr@10": 0.2,
           "top10": [
             "ley_24240_art_3",
-            "ley_24240_art_4",
-            "ley_24240_art_43",
-            "decreto_1798_94_art_45",
+            "decreto_1798_94_art_40",
+            "ley_24240_art_10_quater",
+            "decreto_1798_94_art_52",
+            "ley_24240_art_40",
+            "decreto_1798_94_art_29",
+            "decreto_1798_94_art_31",
             "ley_24240_art_1",
             "ley_24240_art_56",
-            "ley_24240_art_40",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_37",
-            "ley_24240_art_41"
+            "decreto_1798_94_art_39"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1409,42 +1214,42 @@
             "ley_24240_art_11"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 1.0,
-          "recall@3": 1.0,
-          "recall@5": 1.0,
-          "recall@10": 1.0,
-          "mrr@10": 1.0,
+        "dense:sentence-transformers": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "recall@10": 0.0,
+          "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_8_bis",
-            "ley_24240_art_26",
-            "ley_24240_art_54_bis",
-            "decreto_1798_94_art_17",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_52_bis",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_30_bis",
-            "decreto_1798_94_art_9",
-            "decreto_1798_94_art_3"
+            "decreto_1798_94_art_8",
+            "decreto_1798_94_art_6",
+            "decreto_1798_94_art_5",
+            "decreto_1798_94_art_56",
+            "decreto_1798_94_art_33",
+            "decreto_1798_94_art_16",
+            "decreto_1798_94_art_19",
+            "ley_24240_art_64",
+            "decreto_1798_94_art_13",
+            "ley_24240_art_2176"
           ]
         },
         "rrf": {
-          "recall@1": 1.0,
-          "recall@3": 1.0,
-          "recall@5": 1.0,
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
           "recall@10": 1.0,
-          "mrr@10": 1.0,
+          "mrr@10": 0.125,
           "top10": [
+            "decreto_1798_94_art_6",
+            "decreto_1798_94_art_8",
+            "decreto_1798_94_art_5",
+            "ley_24240_art_11",
+            "decreto_1798_94_art_33",
+            "decreto_1798_94_art_47",
+            "ley_24240_art_64",
             "ley_24240_art_8_bis",
             "ley_24240_art_26",
-            "ley_24240_art_54_bis",
-            "decreto_1798_94_art_17",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_52_bis",
-            "ley_24240_art_30_bis",
-            "ley_24240_art_40_bis",
-            "decreto_1798_94_art_9",
-            "decreto_1798_94_art_3"
+            "ley_24240_art_54_bis"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1495,23 +1300,23 @@
             "ley_24240_art_12"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_11",
-            "ley_24240_art_169",
-            "decreto_1798_94_art_47",
             "decreto_1798_94_art_54",
+            "ley_24240_art_169",
             "decreto_1798_94_art_13",
             "decreto_1798_94_art_40",
-            "ley_24240_art_63",
-            "decreto_1798_94_art_32",
-            "ley_24240_art_36",
-            "ley_24240_art_56"
+            "decreto_1798_94_art_47",
+            "ley_24240_art_2176",
+            "decreto_1798_94_art_66",
+            "ley_24240_art_11",
+            "decreto_1798_94_art_35",
+            "decreto_1798_94_art_36"
           ]
         },
         "rrf": {
@@ -1522,15 +1327,15 @@
           "mrr@10": 0.0,
           "top10": [
             "decreto_1798_94_art_54",
-            "ley_24240_art_11",
             "ley_24240_art_169",
-            "ley_24240_art_63",
             "decreto_1798_94_art_40",
             "decreto_1798_94_art_13",
             "decreto_1798_94_art_47",
-            "decreto_1798_94_art_32",
-            "ley_24240_art_30_bis",
-            "ley_24240_art_56"
+            "ley_24240_art_11",
+            "ley_24240_art_50",
+            "ley_24240_art_63",
+            "ley_24240_art_2176",
+            "decreto_1798_94_art_66"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1581,23 +1386,23 @@
             "ley_24240_art_30_bis"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 1.0,
-          "recall@3": 1.0,
-          "recall@5": 1.0,
-          "recall@10": 1.0,
-          "mrr@10": 1.0,
+        "dense:sentence-transformers": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "recall@10": 0.0,
+          "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_52_bis",
-            "decreto_1798_94_art_52",
-            "ley_24240_art_52",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_40",
-            "ley_24240_art_54_bis",
-            "ley_24240_art_22",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_8_bis",
-            "ley_24240_art_30_bis"
+            "decreto_1798_94_art_58",
+            "decreto_1798_94_art_26",
+            "decreto_1798_94_art_44",
+            "decreto_1798_94_art_39",
+            "decreto_1798_94_art_51",
+            "ley_24240_art_48",
+            "decreto_1798_94_art_60",
+            "decreto_1798_94_art_50",
+            "decreto_1798_94_art_66",
+            "decreto_1798_94_art_63"
           ]
         },
         "rrf": {
@@ -1608,15 +1413,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_52_bis",
+            "decreto_1798_94_art_58",
             "decreto_1798_94_art_52",
-            "ley_24240_art_52",
+            "decreto_1798_94_art_26",
             "ley_24240_art_40",
+            "decreto_1798_94_art_44",
+            "ley_24240_art_52",
+            "decreto_1798_94_art_39",
             "ley_24240_art_40_bis",
-            "ley_24240_art_54_bis",
-            "ley_24240_art_22",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_8_bis",
-            "ley_24240_art_30_bis"
+            "decreto_1798_94_art_51"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1669,42 +1474,42 @@
             "decreto_1798_94_art_15"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.3333333333333333,
           "recall@5": 0.3333333333333333,
-          "recall@10": 0.3333333333333333,
+          "recall@10": 0.6666666666666666,
           "mrr@10": 0.5,
           "top10": [
             "decreto_1798_94_art_14",
             "ley_24240_art_14",
             "ley_24240_art_24",
-            "decreto_1798_94_art_10",
-            "decreto_1798_94_art_11",
             "ley_24240_art_2325",
-            "ley_24240_art_32",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_54",
-            "decreto_1798_94_art_17"
+            "ley_24240_art_10_bis",
+            "ley_24240_art_16",
+            "decreto_1798_94_art_10",
+            "ley_24240_art_37",
+            "decreto_1798_94_art_34",
+            "decreto_1798_94_art_15"
           ]
         },
         "rrf": {
           "recall@1": 0.3333333333333333,
           "recall@3": 0.3333333333333333,
-          "recall@5": 0.3333333333333333,
-          "recall@10": 0.3333333333333333,
+          "recall@5": 0.6666666666666666,
+          "recall@10": 0.6666666666666666,
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_14",
             "decreto_1798_94_art_14",
-            "decreto_1798_94_art_10",
             "ley_24240_art_24",
-            "decreto_1798_94_art_11",
-            "ley_24240_art_2325",
-            "ley_24240_art_40_bis",
+            "decreto_1798_94_art_10",
+            "ley_24240_art_16",
             "ley_24240_art_10_bis",
+            "ley_24240_art_2325",
             "decreto_1798_94_art_15",
-            "decreto_1798_94_art_17"
+            "decreto_1798_94_art_12",
+            "ley_24240_art_18"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1757,42 +1562,42 @@
             "decreto_1798_94_art_66"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 0.0,
+        "dense:sentence-transformers": {
+          "recall@1": 0.3333333333333333,
           "recall@3": 0.3333333333333333,
           "recall@5": 0.3333333333333333,
           "recall@10": 0.3333333333333333,
-          "mrr@10": 0.5,
+          "mrr@10": 1.0,
           "top10": [
-            "ley_24240_art_27",
-            "ley_24240_art_32",
-            "ley_24240_art_41",
-            "decreto_1798_94_art_7",
-            "ley_24240_art_31",
-            "ley_24240_art_36",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_37",
-            "decreto_1798_94_art_53",
-            "ley_24240_art_13"
+            "ley_24240_art_34",
+            "ley_24240_art_10_ter",
+            "decreto_1798_94_art_34",
+            "ley_24240_art_30",
+            "decreto_1798_94_art_11",
+            "ley_24240_art_35",
+            "ley_24240_art_2325",
+            "ley_24240_art_25",
+            "decreto_1798_94_art_15",
+            "ley_24240_art_10_quater"
           ]
         },
         "rrf": {
           "recall@1": 0.0,
           "recall@3": 0.3333333333333333,
           "recall@5": 0.3333333333333333,
-          "recall@10": 0.3333333333333333,
-          "mrr@10": 0.3333333333333333,
+          "recall@10": 0.6666666666666666,
+          "mrr@10": 0.5,
           "top10": [
             "ley_24240_art_27",
+            "ley_24240_art_34",
             "ley_24240_art_41",
-            "ley_24240_art_32",
-            "ley_24240_art_10_bis",
-            "decreto_1798_94_art_7",
+            "ley_24240_art_10_ter",
             "ley_24240_art_13",
-            "ley_24240_art_31",
-            "ley_24240_art_37",
-            "ley_24240_art_36",
-            "decreto_1798_94_art_53"
+            "decreto_1798_94_art_34",
+            "ley_24240_art_10_bis",
+            "ley_24240_art_30",
+            "ley_24240_art_32",
+            "decreto_1798_94_art_11"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1844,42 +1649,42 @@
             "ley_24240_art_1"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 0.0,
-          "recall@3": 0.0,
-          "recall@5": 0.0,
+        "dense:sentence-transformers": {
+          "recall@1": 0.5,
+          "recall@3": 0.5,
+          "recall@5": 0.5,
           "recall@10": 0.5,
-          "mrr@10": 0.125,
+          "mrr@10": 1.0,
           "top10": [
-            "decreto_1798_94_art_54",
-            "decreto_1798_94_art_40",
-            "decreto_1798_94_art_13",
-            "ley_24240_art_50",
-            "ley_24240_art_3",
-            "ley_24240_art_59",
-            "ley_24240_art_8",
             "ley_24240_art_1",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_32"
+            "ley_24240_art_3",
+            "decreto_1798_94_art_52",
+            "ley_24240_art_54_bis",
+            "ley_24240_art_52",
+            "decreto_1798_94_art_34",
+            "ley_24240_art_55",
+            "ley_24240_art_58",
+            "decreto_1798_94_art_22",
+            "decreto_1798_94_art_55"
           ]
         },
         "rrf": {
-          "recall@1": 0.0,
-          "recall@3": 0.0,
-          "recall@5": 0.0,
+          "recall@1": 0.5,
+          "recall@3": 0.5,
+          "recall@5": 0.5,
           "recall@10": 0.5,
-          "mrr@10": 0.14285714285714285,
+          "mrr@10": 1.0,
           "top10": [
-            "decreto_1798_94_art_54",
-            "decreto_1798_94_art_40",
-            "decreto_1798_94_art_13",
-            "ley_24240_art_169",
-            "ley_24240_art_3",
-            "ley_24240_art_63",
             "ley_24240_art_1",
-            "ley_24240_art_32",
-            "ley_24240_art_8",
-            "ley_24240_art_34"
+            "ley_24240_art_3",
+            "ley_24240_art_52",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_56",
+            "ley_24240_art_43",
+            "ley_24240_art_169",
+            "ley_24240_art_63",
+            "decreto_1798_94_art_54",
+            "decreto_1798_94_art_52"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -1931,23 +1736,23 @@
             "ley_24240_art_56"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
           "recall@10": 0.5,
-          "mrr@10": 0.14285714285714285,
+          "mrr@10": 0.1111111111111111,
           "top10": [
-            "decreto_1798_94_art_54",
-            "decreto_1798_94_art_40",
-            "decreto_1798_94_art_13",
             "ley_24240_art_3",
-            "ley_24240_art_25",
-            "ley_24240_art_34",
-            "ley_24240_art_4",
-            "ley_24240_art_32",
+            "ley_24240_art_58",
+            "decreto_1798_94_art_52",
+            "ley_24240_art_54_bis",
             "ley_24240_art_61",
-            "decreto_1798_94_art_32"
+            "ley_24240_art_52",
+            "ley_24240_art_36",
+            "decreto_1798_94_art_22",
+            "ley_24240_art_4",
+            "decreto_1798_94_art_55"
           ]
         },
         "rrf": {
@@ -1955,17 +1760,17 @@
           "recall@3": 0.5,
           "recall@5": 0.5,
           "recall@10": 0.5,
-          "mrr@10": 0.5,
+          "mrr@10": 0.3333333333333333,
           "top10": [
-            "decreto_1798_94_art_54",
-            "ley_24240_art_4",
             "ley_24240_art_3",
-            "decreto_1798_94_art_40",
             "ley_24240_art_61",
-            "decreto_1798_94_art_13",
-            "ley_24240_art_25",
+            "ley_24240_art_4",
+            "ley_24240_art_58",
             "ley_24240_art_34",
+            "ley_24240_art_25",
             "ley_24240_art_169",
+            "decreto_1798_94_art_52",
+            "ley_24240_art_54_bis",
             "ley_24240_art_63"
           ]
         },
@@ -2018,23 +1823,23 @@
             "ley_24240_art_45"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.5,
           "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
           "mrr@10": 1.0,
           "top10": [
-            "ley_24240_art_40",
             "ley_24240_art_40_bis",
-            "ley_24240_art_22",
-            "ley_24240_art_52_bis",
-            "ley_24240_art_34",
-            "ley_24240_art_15",
-            "ley_24240_art_32",
-            "ley_24240_art_2170",
-            "decreto_1798_94_art_32",
-            "ley_24240_art_35"
+            "ley_24240_art_40",
+            "ley_24240_art_8_bis",
+            "ley_24240_art_52",
+            "ley_24240_art_55",
+            "ley_24240_art_1",
+            "ley_24240_art_3",
+            "decreto_1798_94_art_15",
+            "decreto_1798_94_art_34",
+            "ley_24240_art_61"
           ]
         },
         "rrf": {
@@ -2046,14 +1851,14 @@
           "top10": [
             "ley_24240_art_40",
             "ley_24240_art_40_bis",
-            "ley_24240_art_22",
             "ley_24240_art_52_bis",
-            "ley_24240_art_34",
-            "ley_24240_art_15",
-            "ley_24240_art_39",
+            "ley_24240_art_52",
             "decreto_1798_94_art_34",
-            "ley_24240_art_37",
-            "ley_24240_art_52"
+            "ley_24240_art_1",
+            "ley_24240_art_61",
+            "decreto_1798_94_art_22",
+            "ley_24240_art_22",
+            "ley_24240_art_8_bis"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2104,7 +1909,7 @@
             "ley_24240_art_43"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
@@ -2112,15 +1917,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_1",
-            "decreto_1798_94_art_23",
-            "ley_24240_art_50",
             "ley_24240_art_3",
-            "ley_24240_art_8",
-            "ley_24240_art_45",
-            "ley_24240_art_10",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_32",
-            "ley_24240_art_43"
+            "ley_24240_art_55",
+            "ley_24240_art_52",
+            "decreto_1798_94_art_52",
+            "ley_24240_art_58",
+            "ley_24240_art_8_bis",
+            "decreto_1798_94_art_34",
+            "ley_24240_art_52_bis",
+            "decreto_1798_94_art_32"
           ]
         },
         "rrf": {
@@ -2131,15 +1936,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_1",
-            "decreto_1798_94_art_23",
             "ley_24240_art_3",
-            "ley_24240_art_32",
+            "ley_24240_art_52",
+            "ley_24240_art_61",
+            "ley_24240_art_36",
+            "ley_24240_art_40",
+            "decreto_1798_94_art_23",
+            "ley_24240_art_55",
             "ley_24240_art_34",
-            "ley_24240_art_8",
-            "ley_24240_art_50",
-            "ley_24240_art_4",
-            "ley_24240_art_43",
-            "ley_24240_art_10"
+            "decreto_1798_94_art_52"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2190,42 +1995,42 @@
             "ley_24240_art_10_bis"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
-          "recall@5": 0.0,
+          "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.16666666666666666,
+          "mrr@10": 0.25,
           "top10": [
             "ley_24240_art_32",
-            "ley_24240_art_52_bis",
-            "ley_24240_art_30",
-            "decreto_1798_94_art_38",
-            "ley_24240_art_3",
+            "ley_24240_art_4",
+            "decreto_1798_94_art_32",
             "ley_24240_art_2",
-            "ley_24240_art_38",
-            "ley_24240_art_51",
-            "ley_24240_art_40",
-            "decreto_1798_94_art_7"
+            "ley_24240_art_12",
+            "ley_24240_art_19",
+            "decreto_1798_94_art_25",
+            "ley_24240_art_10_bis",
+            "ley_24240_art_10_ter",
+            "decreto_1798_94_art_1"
           ]
         },
         "rrf": {
           "recall@1": 0.0,
-          "recall@3": 0.0,
-          "recall@5": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.16666666666666666,
+          "mrr@10": 0.3333333333333333,
           "top10": [
-            "ley_24240_art_52_bis",
-            "decreto_1798_94_art_38",
             "ley_24240_art_32",
-            "ley_24240_art_3",
-            "decreto_1798_94_art_7",
-            "ley_24240_art_2",
             "ley_24240_art_4",
-            "ley_24240_art_40",
+            "ley_24240_art_2",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_10_bis",
+            "decreto_1798_94_art_38",
+            "ley_24240_art_52_bis",
+            "decreto_1798_94_art_7",
             "decreto_1798_94_art_34",
-            "ley_24240_art_38"
+            "ley_24240_art_12"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2276,7 +2081,7 @@
             "ley_24240_art_61"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
@@ -2284,15 +2089,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_3",
-            "ley_24240_art_1",
-            "ley_24240_art_40_bis",
-            "decreto_1798_94_art_4",
-            "ley_24240_art_54_bis",
-            "ley_24240_art_32",
-            "ley_24240_art_43",
-            "ley_24240_art_47",
+            "ley_24240_art_31",
             "ley_24240_art_36",
-            "ley_24240_art_31"
+            "ley_24240_art_1",
+            "ley_24240_art_61",
+            "ley_24240_art_58",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_4",
+            "ley_24240_art_22",
+            "decreto_1798_94_art_1"
           ]
         },
         "rrf": {
@@ -2304,14 +2109,14 @@
           "top10": [
             "ley_24240_art_3",
             "ley_24240_art_1",
-            "decreto_1798_94_art_4",
-            "ley_24240_art_40_bis",
-            "ley_24240_art_43",
-            "ley_24240_art_54_bis",
             "ley_24240_art_31",
             "ley_24240_art_36",
-            "ley_24240_art_47",
-            "ley_24240_art_45"
+            "ley_24240_art_61",
+            "ley_24240_art_40_bis",
+            "ley_24240_art_54_bis",
+            "ley_24240_art_43",
+            "decreto_1798_94_art_4",
+            "ley_24240_art_58"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2362,7 +2167,7 @@
             "ley_24240_art_43"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
@@ -2370,15 +2175,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_2",
-            "ley_24240_art_50",
-            "ley_24240_art_3",
-            "ley_24240_art_55",
-            "ley_24240_art_25",
-            "ley_24240_art_10",
-            "ley_24240_art_47",
-            "ley_24240_art_8",
-            "decreto_1798_94_art_45",
-            "ley_24240_art_2325"
+            "ley_24240_art_46",
+            "ley_24240_art_48",
+            "ley_24240_art_44",
+            "ley_24240_art_39",
+            "decreto_1798_94_art_58",
+            "decreto_1798_94_art_31",
+            "ley_24240_art_49",
+            "decreto_1798_94_art_66",
+            "decreto_1798_94_art_51"
           ]
         },
         "rrf": {
@@ -2389,15 +2194,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_2",
-            "ley_24240_art_55",
+            "ley_24240_art_65",
             "ley_24240_art_50",
-            "ley_24240_art_3",
-            "ley_24240_art_25",
-            "ley_24240_art_63",
-            "ley_24240_art_10",
-            "ley_24240_art_53",
-            "ley_24240_art_43",
-            "ley_24240_art_8"
+            "ley_24240_art_19",
+            "ley_24240_art_46",
+            "ley_24240_art_55",
+            "ley_24240_art_48",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_44",
+            "ley_24240_art_3"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2448,23 +2253,23 @@
             "ley_24240_art_61"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 1.0,
-          "recall@3": 1.0,
+        "dense:sentence-transformers": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 1.0,
+          "mrr@10": 0.2,
           "top10": [
+            "ley_24240_art_4",
+            "ley_24240_art_36",
+            "ley_24240_art_1",
+            "ley_24240_art_61",
             "ley_24240_art_8_bis",
-            "ley_24240_art_26",
-            "ley_24240_art_32",
+            "decreto_1798_94_art_15",
             "ley_24240_art_3",
-            "decreto_1798_94_art_32",
-            "ley_24240_art_15",
+            "ley_24240_art_58",
             "decreto_1798_94_art_34",
-            "ley_24240_art_34",
-            "ley_24240_art_40",
-            "ley_24240_art_30"
+            "ley_24240_art_5"
           ]
         },
         "rrf": {
@@ -2475,15 +2280,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_8_bis",
-            "ley_24240_art_26",
-            "ley_24240_art_15",
+            "ley_24240_art_4",
+            "ley_24240_art_1",
+            "ley_24240_art_61",
             "decreto_1798_94_art_34",
-            "decreto_1798_94_art_17",
+            "decreto_1798_94_art_22",
             "decreto_1798_94_art_32",
-            "ley_24240_art_32",
-            "ley_24240_art_34",
             "ley_24240_art_3",
-            "ley_24240_art_52"
+            "ley_24240_art_26",
+            "ley_24240_art_36"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2534,23 +2339,23 @@
             "ley_24240_art_34"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_56",
-            "ley_24240_art_43",
+            "ley_24240_art_3",
+            "ley_24240_art_1",
+            "ley_24240_art_55",
+            "ley_24240_art_58",
+            "decreto_1798_94_art_52",
             "ley_24240_art_8_bis",
-            "ley_24240_art_42",
-            "ley_24240_art_27",
-            "ley_24240_art_59",
-            "ley_24240_art_10",
-            "ley_24240_art_54",
-            "ley_24240_art_53",
-            "decreto_1798_94_art_2"
+            "decreto_1798_94_art_22",
+            "ley_24240_art_36",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_61"
           ]
         },
         "rrf": {
@@ -2560,16 +2365,16 @@
           "recall@10": 0.0,
           "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_56",
-            "ley_24240_art_42",
-            "ley_24240_art_43",
-            "ley_24240_art_59",
-            "decreto_1798_94_art_2",
-            "ley_24240_art_27",
-            "ley_24240_art_8_bis",
-            "decreto_1798_94_art_20",
             "ley_24240_art_55",
-            "decreto_1798_94_art_52"
+            "decreto_1798_94_art_52",
+            "ley_24240_art_56",
+            "ley_24240_art_58",
+            "ley_24240_art_8_bis",
+            "decreto_1798_94_art_55",
+            "ley_24240_art_52",
+            "decreto_1798_94_art_4",
+            "ley_24240_art_3",
+            "ley_24240_art_42"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2621,23 +2426,23 @@
             "decreto_1798_94_art_7"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.5,
-          "recall@3": 1.0,
+          "recall@3": 0.5,
           "recall@5": 1.0,
           "recall@10": 1.0,
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_38",
+            "ley_24240_art_39",
+            "ley_24240_art_46",
             "ley_24240_art_37",
-            "ley_24240_art_36",
-            "decreto_1798_94_art_7",
+            "ley_24240_art_50",
             "decreto_1798_94_art_38",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_8",
-            "ley_24240_art_24",
-            "ley_24240_art_34",
-            "ley_24240_art_63"
+            "ley_24240_art_49",
+            "decreto_1798_94_art_9",
+            "decreto_1798_94_art_41",
+            "decreto_1798_94_art_39"
           ]
         },
         "rrf": {
@@ -2649,14 +2454,14 @@
           "top10": [
             "ley_24240_art_38",
             "ley_24240_art_37",
-            "ley_24240_art_36",
+            "ley_24240_art_39",
             "decreto_1798_94_art_38",
+            "decreto_1798_94_art_66",
+            "ley_24240_art_46",
+            "ley_24240_art_36",
             "ley_24240_art_10_bis",
-            "decreto_1798_94_art_7",
-            "ley_24240_art_24",
-            "ley_24240_art_8_bis",
-            "ley_24240_art_8",
-            "ley_24240_art_63"
+            "ley_24240_art_50",
+            "ley_24240_art_8_bis"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2707,42 +2512,42 @@
             "ley_24240_art_47"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 0.0,
-          "recall@3": 0.0,
+        "dense:sentence-transformers": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.25,
+          "mrr@10": 1.0,
           "top10": [
-            "ley_24240_art_47",
-            "ley_24240_art_48",
-            "decreto_1798_94_art_38",
             "ley_24240_art_45",
-            "ley_24240_art_42",
-            "decreto_1798_94_art_57",
-            "ley_24240_art_25",
-            "decreto_1798_94_art_49",
-            "ley_24240_art_43",
-            "decreto_1798_94_art_45"
+            "ley_24240_art_48",
+            "decreto_1798_94_art_37",
+            "decreto_1798_94_art_38",
+            "ley_24240_art_41",
+            "ley_24240_art_30",
+            "decreto_1798_94_art_53",
+            "ley_24240_art_56",
+            "ley_24240_art_50",
+            "ley_24240_art_42"
           ]
         },
         "rrf": {
           "recall@1": 0.0,
-          "recall@3": 0.0,
+          "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.2,
+          "mrr@10": 0.5,
           "top10": [
             "ley_24240_art_48",
-            "ley_24240_art_42",
-            "decreto_1798_94_art_38",
-            "ley_24240_art_25",
             "ley_24240_art_45",
-            "ley_24240_art_47",
-            "ley_24240_art_2",
-            "decreto_1798_94_art_57",
-            "decreto_1798_94_art_49",
-            "ley_24240_art_39"
+            "decreto_1798_94_art_38",
+            "ley_24240_art_42",
+            "ley_24240_art_41",
+            "decreto_1798_94_art_53",
+            "ley_24240_art_56",
+            "decreto_1798_94_art_45",
+            "ley_24240_art_25",
+            "decreto_1798_94_art_37"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2793,7 +2598,7 @@
             "ley_24240_art_8_bis"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
@@ -2801,15 +2606,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_52_bis",
-            "ley_24240_art_31",
-            "ley_24240_art_10_ter",
-            "ley_24240_art_35",
-            "ley_24240_art_46",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_37",
             "decreto_1798_94_art_37",
-            "ley_24240_art_36",
-            "ley_24240_art_61"
+            "ley_24240_art_40_bis",
+            "ley_24240_art_48",
+            "ley_24240_art_10_quater",
+            "ley_24240_art_2325",
+            "ley_24240_art_47",
+            "ley_24240_art_35",
+            "ley_24240_art_8_bis",
+            "ley_24240_art_18"
           ]
         },
         "rrf": {
@@ -2820,15 +2625,15 @@
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_52_bis",
-            "ley_24240_art_46",
-            "ley_24240_art_31",
-            "ley_24240_art_10_bis",
             "decreto_1798_94_art_37",
-            "decreto_1798_94_art_45",
-            "ley_24240_art_61",
+            "ley_24240_art_10_bis",
             "ley_24240_art_47",
-            "ley_24240_art_15",
-            "decreto_1798_94_art_32"
+            "ley_24240_art_8_bis",
+            "ley_24240_art_52",
+            "decreto_1798_94_art_34",
+            "ley_24240_art_46",
+            "ley_24240_art_40_bis",
+            "ley_24240_art_48"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2879,42 +2684,42 @@
             "ley_24240_art_18"
           ]
         },
-        "dense:tfidf-fallback": {
-          "recall@1": 0.0,
+        "dense:sentence-transformers": {
+          "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.3333333333333333,
+          "mrr@10": 1.0,
           "top10": [
-            "decreto_1798_94_art_10",
-            "decreto_1798_94_art_14",
             "ley_24240_art_14",
-            "ley_24240_art_25",
-            "ley_24240_art_16",
-            "decreto_1798_94_art_11",
             "ley_24240_art_24",
+            "decreto_1798_94_art_53",
+            "decreto_1798_94_art_14",
+            "ley_24240_art_38",
             "ley_24240_art_2325",
-            "ley_24240_art_34",
-            "decreto_1798_94_art_15"
+            "decreto_1798_94_art_49",
+            "decreto_1798_94_art_38",
+            "ley_24240_art_39",
+            "ley_24240_art_49"
           ]
         },
         "rrf": {
-          "recall@1": 0.0,
+          "recall@1": 1.0,
           "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
-          "mrr@10": 0.5,
+          "mrr@10": 1.0,
           "top10": [
-            "decreto_1798_94_art_10",
             "ley_24240_art_14",
             "decreto_1798_94_art_14",
-            "ley_24240_art_25",
-            "ley_24240_art_16",
             "ley_24240_art_24",
-            "decreto_1798_94_art_11",
             "ley_24240_art_2325",
-            "decreto_1798_94_art_15",
-            "ley_24240_art_34"
+            "ley_24240_art_25",
+            "ley_24240_art_34",
+            "decreto_1798_94_art_10",
+            "decreto_1798_94_art_53",
+            "ley_24240_art_16",
+            "ley_24240_art_38"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -2965,23 +2770,23 @@
             "ley_24240_art_37"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.0,
           "recall@3": 0.0,
           "recall@5": 0.0,
-          "recall@10": 1.0,
-          "mrr@10": 0.1111111111111111,
+          "recall@10": 0.0,
+          "mrr@10": 0.0,
           "top10": [
-            "ley_24240_art_1",
-            "ley_24240_art_4",
-            "ley_24240_art_10_ter",
-            "ley_24240_art_43",
-            "decreto_1798_94_art_34",
-            "ley_24240_art_32",
-            "decreto_1798_94_art_45",
-            "ley_24240_art_56",
-            "ley_24240_art_34",
-            "ley_24240_art_3"
+            "ley_24240_art_3",
+            "decreto_1798_94_art_29",
+            "decreto_1798_94_art_31",
+            "ley_24240_art_2170",
+            "ley_24240_art_54_bis",
+            "ley_24240_art_52",
+            "ley_24240_art_10_quater",
+            "decreto_1798_94_art_39",
+            "decreto_1798_94_art_52",
+            "decreto_1798_94_art_24"
           ]
         },
         "rrf": {
@@ -2991,16 +2796,16 @@
           "recall@10": 1.0,
           "mrr@10": 0.16666666666666666,
           "top10": [
-            "decreto_1798_94_art_34",
-            "ley_24240_art_1",
-            "ley_24240_art_32",
-            "ley_24240_art_4",
-            "ley_24240_art_43",
-            "ley_24240_art_34",
             "ley_24240_art_3",
-            "decreto_1798_94_art_45",
-            "ley_24240_art_10_ter",
-            "ley_24240_art_56"
+            "decreto_1798_94_art_34",
+            "decreto_1798_94_art_52",
+            "ley_24240_art_1",
+            "ley_24240_art_10_quater",
+            "ley_24240_art_34",
+            "ley_24240_art_32",
+            "decreto_1798_94_art_29",
+            "decreto_1798_94_art_31",
+            "ley_24240_art_2170"
           ]
         },
         "bm25+glossary_reformulation": {
@@ -3052,42 +2857,42 @@
             "decreto_1798_94_art_55"
           ]
         },
-        "dense:tfidf-fallback": {
+        "dense:sentence-transformers": {
           "recall@1": 0.5,
-          "recall@3": 0.5,
+          "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
           "mrr@10": 1.0,
           "top10": [
-            "ley_24240_art_7",
-            "decreto_1798_94_art_7",
-            "ley_24240_art_2",
             "ley_24240_art_8",
-            "decreto_1798_94_art_52",
-            "ley_24240_art_55",
-            "ley_24240_art_8_bis",
-            "decreto_1798_94_art_55",
+            "ley_24240_art_7",
             "ley_24240_art_58",
-            "ley_24240_art_56"
+            "decreto_1798_94_art_4",
+            "decreto_1798_94_art_7",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_4",
+            "ley_24240_art_8_bis",
+            "ley_24240_art_55",
+            "decreto_1798_94_art_34"
           ]
         },
         "rrf": {
           "recall@1": 0.5,
-          "recall@3": 0.5,
+          "recall@3": 1.0,
           "recall@5": 1.0,
           "recall@10": 1.0,
           "mrr@10": 1.0,
           "top10": [
             "ley_24240_art_7",
-            "ley_24240_art_2",
-            "decreto_1798_94_art_7",
             "ley_24240_art_8",
-            "decreto_1798_94_art_52",
+            "decreto_1798_94_art_7",
+            "decreto_1798_94_art_32",
+            "ley_24240_art_58",
             "ley_24240_art_55",
-            "ley_24240_art_35",
-            "decreto_1798_94_art_55",
-            "ley_24240_art_10_bis",
-            "ley_24240_art_8_bis"
+            "decreto_1798_94_art_4",
+            "ley_24240_art_8_bis",
+            "decreto_1798_94_art_52",
+            "ley_24240_art_32"
           ]
         },
         "bm25+glossary_reformulation": {

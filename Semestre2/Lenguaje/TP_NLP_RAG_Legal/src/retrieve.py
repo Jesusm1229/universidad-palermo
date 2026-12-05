@@ -65,12 +65,13 @@ class BM25Index:
 
 
 class DenseIndex:
-    """Prefer sentence-transformers; fallback TF-IDF cosine (declarado)."""
+    """Prefer sentence-transformers; fallback TF-IDF cosine (declared)."""
 
     def __init__(self, chunks: list[dict], model_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"):
         self.chunks = chunks
         self.backend = "tfidf"
         self.model_name = model_name
+        self.fallback_reason: str | None = None
         texts = [search_field(c) for c in chunks]
         try:
             from sentence_transformers import SentenceTransformer
@@ -78,10 +79,12 @@ class DenseIndex:
             self.model = SentenceTransformer(model_name)
             self.emb = self.model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
             self.backend = "sentence-transformers"
-        except Exception:
+        except Exception as exc:
             from sklearn.feature_extraction.text import TfidfVectorizer
             from sklearn.preprocessing import normalize as sk_normalize
 
+            self.fallback_reason = f"{type(exc).__name__}: {exc}"
+            print(f"[DenseIndex] sentence-transformers unavailable ({self.fallback_reason}); using tfidf-fallback", file=sys.stderr)
             self.vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=1)
             mat = self.vectorizer.fit_transform(texts)
             self.emb = sk_normalize(mat).toarray()
@@ -167,6 +170,8 @@ def save_index_meta(dense: DenseIndex, *, include_glossary: bool = False) -> Non
         "include_glossary": include_glossary,
         "glossary_role": "query_reformulation_variant",
     }
+    if dense.fallback_reason:
+        meta["fallback_reason"] = dense.fallback_reason
     path = PROCESSED / "index_meta.json"
     path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
