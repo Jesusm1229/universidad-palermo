@@ -1,0 +1,467 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage{xurl}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist[itemize]{leftmargin=*,itemsep=3pt,topsep=4pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=4pt,parsep=0pt}
+
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!45!black}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\newcommand{\cid}[1]{\texttt{\detokenize{#1}}}
+
+\title{BM25 frente a una variante vectorial léxica en un buscador legal acotado en español:\\
+evaluación de recuperación sobre la Ley~24.240 y el Decreto~1798/94}
+\author{Jesús Medina\\
+\small\texttt{jesusmedina1229@gmail.com}\\
+\small Universidad de Palermo -- Procesamiento del Lenguaje Natural (2026)\\
+\small Línea~7: Sistema RAG y evaluación de recuperación\\
+\small Modalidad A (Implementación)}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+Se construyó y evaluó un buscador legal acotado sobre la Ley~24.240 y el Decreto~1798/94 para consultas ciudadanas en español.
+Se midió la recuperación de artículos, sin generación con LLM.
+El informe documenta el proceso: qué se intentó, por qué se eligió cada pieza y qué quedó en la corrida medida.
+
+Se diseñó \emph{dense retrieval} con \texttt{paraphrase-multilingual-MiniLM-L12-v2}.
+HuggingFace respondió HTTP~403 al resolver el modelo; el backend cayó a TF-IDF (n-gramas~1--2) y quedó declarado en \texttt{index\_meta.json} como \texttt{tfidf-fallback}.
+La comparación empírica es, por tanto, BM25 frente a TF-IDF.
+Sobre 144~artículos y 30~consultas respondibles, BM25 obtiene Recall@10~$=$~0,77 y MRR@10~$=$~0,60 (valores puntuales); los IC bootstrap al 95\% se solapan.
+También se midieron RRF y BM25+glosario (reformulación; el glosario no entra al índice de métricas).
+El producto es Streamlit con puntajes visibles y enlaces a InfoLEG.
+\end{abstract}
+
+\section{Introducción}
+Los sistemas \emph{Retrieval-Augmented Generation} (RAG) recuperan pasajes y condicionan la generación a esa evidencia \cite{ragtech}.
+En acceso ciudadano a la norma, un ranking equivocado es caro: la respuesta puede citar el artículo incorrecto y sonar creíble.
+La evaluación útil empieza, entonces, en la recuperación.
+
+En IR legal acotado, BM25 suele funcionar cuando hay solapamiento léxico; \emph{dense retrieval} promete acortar el desajuste entre lenguaje cotidiano y redacción normativa \cite{manning2008,robertson2009}.
+En demos de RAG esa comparación a menudo se diluye: se mezclan errores de retrieval y de generación, faltan juicios de relevancia a nivel artículo, o se llama ``dense retrieval'' a un fallback léxico sin decirlo.
+
+El hueco de este TP es concreto.
+Sobre la Ley~24.240 y el Decreto~1798/94 ---corpus suficiente y aprobado en alcance por la cátedra (Hernán, nov.~2026)--- hace falta una comparación reproducible de BM25 frente a \emph{dense retrieval} para preguntas ciudadanas en español, con el artículo como unidad, qrels tipadas (lenguaje cotidiano, número de artículo, multi-relevante, más consultas sin respuesta analizadas aparte) y métricas Recall@$k$ / MRR con corte explícito.
+
+La pregunta verificable es:
+
+\begin{quote}
+\textit{¿BM25 o dense retrieval recupera mejor artículos relevantes para preguntas ciudadanas en español sobre la Ley~24.240 y el Decreto~1798/94?}
+\end{quote}
+
+La tesis analítica del trabajo es esta: en este banco de prueba, con qrels tipadas a nivel artículo, BM25 supera en valores puntuales a un fallback TF-IDF ejecutado en lugar de embeddings, a RRF y a BM25+glosario; lo que más importa para leer ese resultado es el proceso ---cómo se armaron las preguntas, qué se intentó con dense/RRF/glosario y qué backend quedó realmente declarado---, no un número global aislado.
+
+Se respondió con un pipeline local: ingesta InfoLEG, índices BM25 y vectorial, RRF como tercera variante, glosario solo como reformulación, evaluación archivada y buscador Streamlit con puntajes y enlaces.
+Cuando HuggingFace devolvió HTTP~403, el sistema cayó a TF-IDF y se etiquetó como \texttt{dense:tfidf-fallback}.
+
+La Sección~\ref{sec:marco} fija el marco conceptual.
+La Sección~\ref{sec:objetivos} resume qué debía cumplir el sistema.
+La Sección~\ref{sec:sistema} narra el proceso de construcción.
+La Sección~\ref{sec:protocolo} fija el protocolo.
+Las Secciones~\ref{sec:resultados}--\ref{sec:lectura} presentan resultados y su lectura.
+Las Secciones~\ref{sec:limites}--\ref{sec:conclusiones} cierran.
+
+\section{Marco conceptual}
+\label{sec:marco}
+Un RAG une recuperar evidencia y generar una respuesta condicionada a esa evidencia \cite{ragtech}.
+Si la evidencia falla, la generación puede sonar bien y estar mal fundada.
+En dominio legal conviene preguntar primero si el retriever trae los artículos pertinentes.
+
+El \emph{vocabulary mismatch} \cite{manning2008} aparece cuando consulta y documento relevante no comparten las mismas palabras aunque hablen del mismo hecho.
+En defensa del consumidor eso es habitual: ``me arrepentí / ticket / me trataron mal'' frente a ``revocación de aceptación / documento de venta / trato digno''.
+Por eso se tipan las consultas: cada tipo sondea un matching distinto.
+
+BM25 satura la frecuencia de término y normaliza por longitud \cite{robertson2009}.
+Los modelos \emph{dense} proyectan texto a vectores y rankean por similitud (en general, coseno).
+Esa promesa depende del modelo, de la unidad indexada y de no sustituir embeddings por un proxy léxico en la evaluación.
+
+Reciprocal Rank Fusion suma $1/(k+r)$ por lista \cite{cormack2009} y aporta cuando las listas son complementarias.
+Si ambas vienen de señales correlacionadas, no agrega información nueva.
+Recall@$k$ mide cobertura del gold en el top-$k$; MRR mide qué tan pronto aparece el primer relevante.
+Con $N$ chico, una media sin intervalo invita a overclaim.
+
+\section{Qué se buscó construir}
+\label{sec:objetivos}
+Antes de escribir código se fijó qué tenía que cumplir el sistema, alineado al feedback de la cátedra: unidad artículo; comparar BM25 y \emph{dense retrieval} sobre el mismo índice; tipar consultas y anotar relevancia con rationale; analizar unanswered aparte; glosario como reformulación o como índice ---aquí, reformulación en variante aparte---; Recall@$k$ y MRR con corte explícito; producto con scores y enlaces, sin generación obligatoria.
+
+También se decidió declarar el backend real si embeddings fallaban, y mantener un stack local reproducible.
+Cuando la ejecución no alcanzó el diseño (el caso MiniLM), esa falla se trató como dato del experimento, no como detalle a ocultar.
+
+\section{Proceso de construcción}
+\label{sec:sistema}
+El sistema se armó como un pipeline corto: ingestar la norma, indexar, recuperar, evaluar y exponer un buscador (Figura~\ref{fig:arch}).
+La evaluación y la interfaz usan la misma construcción de índices (\texttt{build\_indexes}) para que métricas y producto no miren corpus distintos.
+
+Sobre BM25 y \emph{dense retrieval} se probaron dos extensiones: RRF como tercera variante de ranking \cite{ragtech,cormack2009}, y BM25 con reformulación por glosario.
+El glosario no se indexa junto a los artículos de la métrica; se mide como variante aparte.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_modules.pdf}
+\caption{Mapa de módulos. Flujo principal hasta evaluación y UI; los tests cubren invariantes de ingesta, índice y ranking.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Ingesta: de HTML InfoLEG a artículos}
+\label{sec:ingest}
+Se partió de los HTML oficiales de InfoLEG \cite{infoleg24240,infoleg1798} y de un glosario propio en Markdown (10~entradas).
+Para no depender de un extractor opaco, se usó un \texttt{HTMLParser} casero: control sobre saltos de bloque y encodings (\texttt{utf-8}, \texttt{latin-1}, \texttt{cp1252}), porque InfoLEG no garantiza UTF-8 limpio.
+Se normaliza NFC, se colapsan blancos y se escribe un \texttt{.txt} intermedio por norma para inspección humana.
+
+La unidad pedida por la cátedra es el artículo.
+El split usa lookahead sobre \texttt{ART[IÍ]CULO $\langle$n$\rangle$ [bis|ter|quater]}; sin sufijos, el art.~40~bis pisaría al art.~40.
+Se deduplica por \texttt{chunk\_id} quedándose con el cuerpo más largo y se descarta el art.~99 del decreto (ruido de cierre).
+Los IDs quedan canónicos: \cid{ley_24240_art_40}, \cid{ley_24240_art_40_bis}, etc.
+
+Una decisión que mueve el score: el campo indexable es \texttt{search\_text} $=$ ``Art.\ $\langle$n$\rangle$'' + cuerpo, sin repetir el título completo de la ley en cada documento.
+Si se indexara ``Ley 24.240 --- Defensa del Consumidor'' en los 78~artículos, BM25/TF-IDF favorecerían matches triviales del título.
+Eso quedó congelado en tests (\texttt{test\_search\_text\_does\_not\_repeat\_full\_title}, \texttt{test\_art40\_not\_overwritten\_by\_bis}).
+
+Tras la ingesta quedaron 144~artículos de norma en el índice evaluado.
+El JSONL puede traer también las 10~entradas de glosario; se filtran con \texttt{include\_glossary=False}.
+Dentro de los 144 hay cuatro ids espurios (169, 2170, 2176, 2325) por referencias al Código Civil embebidas en el HTML: no se usan como gold.
+El art.~11 tiene cuerpo residual; las qrels de garantía se anclan en arts.~14--16.
+
+\subsection{Preprocesamiento léxico}
+\label{sec:tokenize}
+Se buscó un baseline léxico comparable: minúsculas, NFD sin diacríticos, tokens \texttt{[a-z0-9]+}, stopwords ES cortas en código, descarte \texttt{len(t)$\le$1}, sin stemming ni lematización.
+El filtro de longitud~1 elimina dígitos 1--9: en consultas \emph{article\_number} del tipo ``artículo 4 del decreto\ldots'' se pierde el ancla numérica (q12).
+Sin stemming, pares como solidaria/solidariamente tampoco coinciden.
+Se aceptó ese costo para no ocultar el matching detrás de un stemmer no documentado en un set de 30~qrels.
+
+\subsection{BM25}
+\label{sec:bm25}
+Se usó \texttt{rank\_bm25.BM25Okapi} con defaults ($k_1{=}1{,}5$, $b{=}0{,}75$, $\varepsilon{=}0{,}25$) sin tunear.
+Tunear sobre las mismas 30~qrels habría filtrado el baseline.
+\texttt{BM25Index} tokeniza \texttt{search\_text} y devuelve top-$k$ con score, rank y URL.
+
+\subsection{Intento de \emph{dense retrieval} y lo que realmente corrió}
+\label{sec:dense}
+El diseño era cargar \texttt{paraphrase-multilingual-MiniLM-L12-v2}, encodear con \texttt{normalize\_embeddings=True} y rankear por coseno: modelo multilingual, liviano para CPU de un TP.
+En la corrida medida, la carga falló (HTTP~403 al resolver el commit en HuggingFace).
+El constructor de \texttt{DenseIndex} cayó a \texttt{TfidfVectorizer(ngram\_range=(1,2), min\_df=1)}, normalizó L2 y rankeó por coseno.
+El backend quedó en \texttt{self.backend} y en \texttt{index\_meta.json}.
+
+Se eligió no reportar TF-IDF como embeddings: la pregunta del TP es BM25 vs.\ dense; sustituir en silencio invalidaría el paper.
+Las métricas etiquetan \texttt{dense:tfidf-fallback}.
+Los n-gramas 1--2 fueron un compromiso práctico en 144~documentos; \texttt{min\_df=1} es inevitable en colección chica.
+
+\subsection{RRF}
+\label{sec:rrf}
+Se fusionaron los top-20 de BM25 y dense con $k_{\mathrm{rrf}}{=}60$ \cite{cormack2009}, aunque el usuario pida $k{=}5$ o $10$, para que la fusión vea candidatos más allá del top corto.
+Con dense en TF-IDF, RRF fusiona dos señales léxicas: el experimento se corrió porque estaba en el diseño; la interpretación cambia (Sección~\ref{sec:lectura}).
+
+\subsection{Glosario como reformulación}
+\label{sec:glosario}
+El glosario se parsea en la ingesta, pero \texttt{build\_indexes(include\_glossary=False)} lo excluye del índice de evaluación: un hit a \cid{glosario_*} no es artículo de la norma.
+La hipótesis era ayudar a BM25 concatenando definiciones cortas cuando el término (o todos sus tokens de longitud $>3$) aparece en la consulta.
+El resultado medido fue negativo (Sección~\ref{sec:resultados}); se reporta igual.
+
+\subsection{Evaluación y qrels}
+\label{sec:eval}
+\texttt{eval\_retrieval.py} carga \texttt{qrels.jsonl}, separa answered / unanswered y aborta si algún gold empieza con \texttt{glosario\_}.
+Define cuatro callables: BM25, dense, RRF, BM25+glosario.
+Recall@$k$ es proporción $|$top-$k$ $\cap$ gold$|$ / $|$gold$|$; MRR usa corte~10.
+Agrega métricas por tipo y analiza unanswered (top-5 por método).
+Las medias viven en \texttt{retrieval\_metrics.json}; a posteriori se generó un extended con bootstrap 2000.
+
+Las qrels son 35~filas hechas a mano (30~respondibles + 5~unanswered), cada una con \texttt{relevant\_ids} y \texttt{rationale}.
+Tipos: \emph{everyday}~(12), \emph{article\_number}~(6), \emph{multi\_relevant}~(6), \emph{definitional}~(6).
+No hay split train/test: no se entrena un ranker.
+Las unanswered (IVA, divorcio, CCC, horario municipal, millas) prueban fuera de dominio.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{qid} & \textbf{Pregunta (resumen)} & \textbf{Qué sondea} \\
+\midrule
+q01 & ¿Me considera consumidor? & Matching léxico / art.~1 \\
+q02 & ¿Deben explicarme la compra? & Gap cotidiano$\leftrightarrow$art.~4 \\
+q05 & Arrepentimiento online & Gap semántico (revocación) \\
+q06 & Datos del ``ticket'' & Sinónimo vs.\ documento de venta \\
+q12 & ``artículo 4 del decreto\ldots'' & Tokenizer y dígitos \\
+q14 & Garantía y certificado & Multi-gold; art.~11 incompleto \\
+u03 & Compraventa internacional & Unanswered + ids espurios \\
+\bottomrule
+\end{tabularx}
+\caption{Consultas como sondas del pipeline (no son el set completo).}
+\label{tab:examples}
+\end{table}
+
+\subsection{Producto, tests y reproducibilidad}
+Streamlit expone motores BM25 / Dense / Comparar / RRF / BM25+glosario, top-$k$, backend dense, disclaimer y links InfoLEG.
+Se eligió mostrar scores y no generar texto: el producto pedido era el buscador auditable.
+Sin abstención, el ranking siempre responde; el riesgo se documenta con unanswered.
+
+Los tests congelan invariantes del proceso: índice solo artículos; 40 $\neq$ 40~bis; \texttt{search\_text} sin título completo; humo de ranking; qrels sin \texttt{glosario\_*}.
+El orden de reproducción está en el README: ingest $\rightarrow$ retrieve $\rightarrow$ eval $\rightarrow$ Streamlit.
+
+\section{Protocolo experimental}
+\label{sec:protocolo}
+Colección: 144~artículos (Ley~24.240 + Decreto~1798/94), sin glosario en índice.
+Consultas respondibles: $N{=}30$; unanswered: 5 (fuera de las métricas globales).
+Métodos: BM25; \texttt{dense:tfidf-fallback}; RRF(BM25,~dense) con pool~20 y $k_{\mathrm{rrf}}{=}60$; BM25+glosario.
+Backend de la corrida archivada: \texttt{tfidf-fallback} (\texttt{index\_meta.json}).
+
+\subsection{Definiciones de métricas}
+Sea $q$ una consulta respondible, $R_q$ el conjunto de artículos gold y $L_q=(d_1,\ldots,d_k)$ el ranking recuperado truncado a $k$.
+
+\paragraph{Recall@$k$.}
+Proporción del gold recuperado en el top-$k$ (no es un acierto binario):
+\begin{equation}
+\mathrm{Recall}@k(q)=\frac{|\{d_1,\ldots,d_k\}\cap R_q|}{|R_q|}.
+\label{eq:recall}
+\end{equation}
+Se reporta la media macro sobre las $N{=}30$ consultas:
+$\overline{\mathrm{Recall}@k}=\frac{1}{N}\sum_{q=1}^{N}\mathrm{Recall}@k(q)$, con $k\in\{1,3,5,10\}$.
+
+\paragraph{MRR@$k$.}
+Inverso del rango del primer gold en el top-$k$ (0 si no aparece):
+\begin{equation}
+\mathrm{MRR}@k(q)=\begin{cases}
+1/\min\{i\le k:d_i\in R_q\} & \text{si existe tal }i,\\
+0 & \text{si no}.
+\end{cases}
+\label{eq:mrr}
+\end{equation}
+El corte usado es $k{=}10$ (mismo pool que Recall@10). La media reportada es
+$\overline{\mathrm{MRR}@10}=\frac{1}{N}\sum_{q}\mathrm{MRR}@10(q)$.
+
+\paragraph{RRF.}
+Para un documento $d$ y listas de ranking $\mathcal{L}_1,\mathcal{L}_2$,
+\begin{equation}
+\mathrm{RRF}(d)=\sum_{\ell\in\{\mathrm{BM25},\,\mathrm{dense}\}}\frac{1}{k_{\mathrm{rrf}}+\mathrm{rank}_{\ell}(d)},
+\quad k_{\mathrm{rrf}}{=}60.
+\label{eq:rrf}
+\end{equation}
+Solo entran documentos presentes en el top-20 de cada lista.
+
+\paragraph{Intervalos bootstrap.}
+Para estimar incertidumbre con $N$ chico se re-muestrean las 30~consultas con reemplazo ($B{=}2000$ réplicas) y se toma el intervalo percentil al 95\% de la media de cada métrica (archivado en \texttt{retrieval\_metrics\_extended.json}).
+Si dos IC se solapan, la diferencia puntual no sostiene una afirmación de superioridad fuerte.
+
+\section{Resultados}
+\label{sec:resultados}
+Todas las tablas de esta sección usan el mismo set de 30~consultas respondibles y el backend declarado \texttt{tfidf-fallback}.
+Las medias, los intervalos de confianza y el desglose por consulta están reportados aquí; el profesor no necesita abrir archivos auxiliares para leer el resultado.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Método & R@1 & R@3 & R@5 & R@10 & MRR@10 \\
+\midrule
+BM25 & 0,39 & 0,61 & 0,65 & \textbf{0,77} & \textbf{0,60} \\
+TF-IDF (dense fallback) & 0,32 & 0,46 & 0,51 & 0,61 & 0,47 \\
+RRF & 0,38 & 0,47 & 0,52 & 0,72 & 0,55 \\
+BM25+glosario & 0,36 & 0,56 & 0,62 & 0,70 & 0,55 \\
+\bottomrule
+\end{tabular}
+\caption{Resultados globales ($N{=}30$). Valores redondeados a dos decimales desde las medias archivadas.}
+\label{tab:global}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Método & R@10 [IC~95\%] & MRR@10 [IC~95\%] \\
+\midrule
+BM25 & 0,77 [0,62--0,90] & 0,60 [0,44--0,75] \\
+TF-IDF & 0,61 [0,44--0,76] & 0,47 [0,32--0,62] \\
+RRF & 0,72 [0,57--0,88] & 0,55 [0,39--0,71] \\
+BM25+glosario & 0,70 [0,55--0,84] & 0,55 [0,40--0,71] \\
+\bottomrule
+\end{tabular}
+\caption{Bootstrap (2000~réplicas). Los IC se solapan.}
+\label{tab:ci}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{../figures/fig1_global_metrics.pdf}
+\caption{Recall@10 y MRR@10 con IC~95\%.}
+\label{fig:global}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}l r ccc ccc@{}}
+\toprule
+Tipo & $N$ & \multicolumn{3}{c}{Recall@10} & \multicolumn{3}{c}{MRR@10} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+ & & BM25 & TF & RRF & BM25 & TF & RRF \\
+\midrule
+everyday & 12 & 0,75 & 0,54 & 0,67 & 0,54 & 0,38 & 0,48 \\
+article\_number & 6 & 0,83 & 0,50 & 0,83 & 0,49 & 0,35 & 0,40 \\
+multi\_relevant & 6 & 0,67 & 0,61 & 0,61 & 0,72 & 0,54 & 0,66 \\
+definitional & 6 & 0,83 & 0,83 & 0,83 & 0,69 & 0,69 & 0,69 \\
+\bottomrule
+\end{tabular}
+\caption{Por tipo de consulta.}
+\label{tab:bytype}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{../figures/fig2_recall_by_type.pdf}
+\caption{Recall@10 por tipo de consulta.}
+\label{fig:bytype}
+\end{figure}
+
+\subsection{Comparación por consulta}
+Además de las medias, se contó en cuántas de las 30~consultas BM25 gana, empata o pierde contra cada rival (misma métrica por fila):
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Métrica & Rival & Gana BM25 & Empate & Pierde BM25 \\
+\midrule
+Recall@10 & TF-IDF & 6 & 24 & 0 \\
+Recall@10 & RRF & 2 & 28 & 0 \\
+Recall@10 & BM25+glosario & 2 & 28 & 0 \\
+MRR@10 & TF-IDF & 9 & 17 & 4 \\
+MRR@10 & RRF & 5 & 20 & 5 \\
+MRR@10 & BM25+glosario & 7 & 21 & 2 \\
+\bottomrule
+\end{tabular}
+\caption{Victorias por consulta ($N{=}30$). En Recall@10, BM25 nunca pierde; la mayor parte son empates.}
+\label{tab:wins}
+\end{table}
+
+La diferencia media BM25 $-$ TF-IDF es $\Delta\overline{\mathrm{Recall}@10}\approx 0{,}16$ y $\Delta\overline{\mathrm{MRR}@10}\approx 0{,}12$.
+La mediana de ambas diferencias por consulta es $0$: el gap global lo empujan pocas consultas difíciles para TF-IDF, no un margen uniforme en las 30.
+
+\section{Lectura desde el proceso}
+\label{sec:lectura}
+BM25 lidera en valores puntuales porque el corpus es chico/formal y muchas sondas tienen solapamiento literal.
+Eso no autoriza concluir superioridad sobre embeddings reales fuera de este banco.
+
+TF-IDF no cierra el gap semántico: no es dense y no resuelve q05.
+Usarlo como proxy de embeddings invalidaría la pregunta central.
+
+RRF no gana: fusiona dos rankings léxicos correlacionados y baja el MRR de 0,60 a 0,55.
+El glosario como reformulación automática empeora R@10 de 0,77 a 0,70: expandir términos sin garantía de relevancia tiene costo.
+
+Los fallos léxicos q02, q05 y q06 marcan el límite del matching de términos; ahí tendría sentido reintentar embeddings reales.
+El fallo q12 viene del tokenizer (dígito descartado), no de BM25 en abstracto.
+En \emph{definitional} los métodos empatan: el término head está literal en el artículo.
+
+Sin abstención, unanswered siempre recibe un top-5; en u03 aparecen ids espurios.
+El ranking no marca ``fuera de corpus''.
+
+\section{Limitaciones}
+\label{sec:limites}
+No hubo embeddings reales en la corrida archivada (HTTP~403).
+Con $N{=}30$ y IC solapados, el liderazgo es tendencia, no veredicto fuerte.
+Qrels y glosario no tienen acuerdo entre anotadores.
+El HTML aporta ruido (ids espurios; art.~11 residual).
+La tokenización descarta dígitos de un carácter.
+No se evaluó generación ni DeepEval.
+
+\section{Conclusiones}
+\label{sec:conclusiones}
+Este estudio preguntó si BM25 o \emph{dense retrieval} recupera mejor artículos relevantes para consultas ciudadanas sobre la Ley~24.240 y el Decreto~1798/94.
+Con el backend realmente ejecutado ---TF-IDF en lugar de MiniLM---, BM25 obtuvo los mejores valores puntuales (Recall@10~$=$~0,77; MRR@10~$=$~0,60) frente a TF-IDF, RRF y BM25+glosario, con IC bootstrap solapados.
+
+El aporte es metodológico más que un veredicto sparse vs.\ dense.
+El trabajo deja un banco de prueba a nivel artículo, qrels tipadas con rationale, variantes con hipótesis explícitas (RRF; glosario como reformulación), un producto auditable y una lectura que separa límites léxicos, efectos de preprocesamiento y degradación dense$\rightarrow$TF-IDF.
+Lo que más pesa es ese proceso: qué se intentó, qué falló en la corrida y cómo se declaró.
+
+La comparación BM25 vs.\ embeddings reales sigue abierta.
+El siguiente paso concreto es repetir el mismo índice, las mismas qrels y el mismo protocolo con un modelo \emph{dense} estable, sin meter el glosario en el índice ni cambiar la unidad artículo.
+
+\section*{Declaración de uso de IA}
+Asistentes de IA apoyaron implementación, organización y redacción.
+Métricas y qrels se validaron manualmente.
+
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{manning2008} C.~D. Manning, P.~Raghavan y H.~Schütze. \textit{Introduction to Information Retrieval}. CUP, 2008.
+\bibitem{robertson2009} S.~Robertson y H.~Zaragoza. The Probabilistic Relevance Framework: BM25 and Beyond. \textit{FnT IR}, 3(4):333--389, 2009.
+\bibitem{cormack2009} G.~V. Cormack et al. Reciprocal Rank Fusion\ldots \textit{SIGIR 2009}, 758--759.
+\bibitem{infoleg24240} InfoLEG. Ley~24.240. \url{https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/638/texact.htm}
+\bibitem{infoleg1798} InfoLEG. Decreto~1798/94. \url{https://servicios.infoleg.gob.ar/infolegInternet/anexos/10000-14999/13734/texact.htm}
+\bibitem{streamlit} Streamlit. \url{https://docs.streamlit.io/}
+\bibitem{ragtech} N.~Diamant. RAG\_Techniques. \url{https://github.com/NirDiamant/RAG_Techniques}
+\bibitem{deepeval} DeepEval. \url{https://deepeval.com/}
+\end{thebibliography}
+
+\appendix
+\section{Desglose BM25 por consulta}
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}Xcc@{}}
+\toprule
+qid & tipo & sonda & R@10 & MRR \\
+\midrule
+q01 & everyday & consumidor & 1,00 & 1,00 \\
+q02 & everyday & explicar compra & 0,00 & 0,00 \\
+q03 & everyday & trato / atención & 1,00 & 0,33 \\
+q04 & everyday & producto roto & 1,00 & 0,50 \\
+q05 & everyday & arrepentimiento online & 0,00 & 0,00 \\
+q06 & everyday & ticket & 0,00 & 0,00 \\
+q07 & everyday & peligroso & 1,00 & 1,00 \\
+q08 & everyday & duda contractual & 1,00 & 1,00 \\
+q09 & art.núm. & art.~1 ley & 1,00 & 0,11 \\
+q10 & art.núm. & art.~40 & 1,00 & 0,50 \\
+q11 & art.núm. & 8~bis & 1,00 & 1,00 \\
+q12 & art.núm. & art.~4 decreto & 0,00 & 0,00 \\
+q13 & art.núm. & 52~bis & 1,00 & 1,00 \\
+q14 & multi & garantía & 0,67 & 1,00 \\
+q15 & multi & fuera del local & 0,33 & 0,20 \\
+q16 & multi & consumidor ley+dec. & 0,50 & 0,10 \\
+q17 & multi & información & 0,50 & 1,00 \\
+q18 & multi & daño & 1,00 & 1,00 \\
+q19 & def. & consumidor & 1,00 & 1,00 \\
+q20 & def. & proveedor & 1,00 & 0,12 \\
+q21 & def. & relación de consumo & 1,00 & 1,00 \\
+q22 & def. & profesionales & 1,00 & 1,00 \\
+q23 & def. & trato digno & 1,00 & 1,00 \\
+q24 & def. & consumidores decreto & 0,00 & 0,00 \\
+q25 & everyday & cláusulas abusivas & 1,00 & 1,00 \\
+q26 & everyday & denunciar & 1,00 & 0,17 \\
+q27 & everyday & daño punitivo & 1,00 & 1,00 \\
+q28 & everyday & certificado garantía & 1,00 & 0,50 \\
+q29 & art.núm. & art.~34 & 1,00 & 0,33 \\
+q30 & multi & oferta/publicidad & 1,00 & 1,00 \\
+\bottomrule
+\end{tabularx}
+\caption{Cada fila es una sonda del método.}
+\label{tab:perquery}
+\end{table}
+
+\end{document}

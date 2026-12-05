@@ -1,0 +1,39 @@
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Helvetica, Arial, sans-serif",
+    "fontSize": "15px",
+    "primaryTextColor": "#1a1a1a",
+    "lineColor": "#444444"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "padding": 16,
+    "nodeSpacing": 55,
+    "rankSpacing": 50
+  }
+}}%%
+flowchart TB
+  SRC["Fuentes<br/>InfoLEG HTML + glosario.md"]
+  ING["ingest.py<br/>HTML → chunks.jsonl"]
+  RET["retrieve.py<br/>BM25 / Dense / RRF + glosario query"]
+  EVA["eval_retrieval.py<br/>Recall@k · MRR@10 · unanswered + guardrail"]
+  UI["streamlit_app.py<br/>scores + links InfoLEG · backend declarado"]
+  TST["tests/test_retrieval.py<br/>invariantes: artículos · search_text · bis · qrels"]
+
+  SRC --> ING --> RET
+  RET --> EVA
+  RET --> UI
+  EVA --> TST
+
+  classDef src fill:#E8EEF7,stroke:#5B7C99,stroke-width:1.5px,color:#1a1a1a
+  classDef core fill:#D6E3F5,stroke:#4A6FA5,stroke-width:1.5px,color:#1a1a1a
+  classDef eval fill:#F3E4D0,stroke:#B07D3A,stroke-width:1.5px,color:#1a1a1a
+  classDef ui fill:#D9EBD8,stroke:#4F8A5B,stroke-width:1.5px,color:#1a1a1a
+  classDef test fill:#ECECEC,stroke:#6A6A6A,stroke-width:1.5px,color:#1a1a1a
+
+  class SRC src
+  class ING,RET core
+  class EVA eval
+  class UI ui
+  class TST test

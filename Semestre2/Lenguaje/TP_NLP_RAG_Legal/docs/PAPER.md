@@ -6,9 +6,7 @@ Modalidad A (Implementación) · Línea 7: Sistema RAG y evaluación de recupera
 
 ## 1. Resumen
 
-Se evalúa un buscador legal acotado sobre la Ley 24.240 y el Decreto 1798/94 para consultas ciudadanas en español, con el artículo como unidad de evaluación. Se comparan cuatro configuraciones: BM25, una variante “densa”, una fusión por Reciprocal Rank Fusion (RRF) y BM25 con reformulación por glosario. El conjunto de prueba tiene 35 consultas (30 con respuesta y 5 sin respuesta), con artículos relevantes y justificación por consulta.
-
-En la ejecución medida, la variante “densa” se ejecutó como *fallback* TF-IDF y no con embeddings: HuggingFace respondió HTTP 403 al resolver el modelo. Por eso no se obtuvo una comparación contra recuperación densa real, y RRF fusiona en la práctica dos rankings léxicos. Sobre 144 artículos indexados, BM25 obtuvo los mejores valores (Recall@10 = 0,77; MRR@10 = 0,60). Con solo 30 consultas respondibles, esto es una tendencia y no una conclusión estadística. El producto es una aplicación Streamlit que muestra puntajes y enlaces a la fuente oficial.
+Se construye y evalúa un buscador legal acotado (Ley 24.240 + Decreto 1798/94) para consultas ciudadanas en español. El desarrollo metodológico documenta el código y las decisiones: ingesta HTML, campos indexables, tokenización, BM25, intento denso vía MiniLM con fallback TF-IDF declarado, RRF, glosario como reformulación, qrels tipadas, evaluación, tests y Streamlit. Sobre 144 artículos y 30 consultas respondibles, BM25 obtiene los mejores valores puntuales (Recall@10 = 0,77; MRR@10 = 0,60); los IC bootstrap se solapan.
 
 ## 2. Introducción
 
@@ -42,53 +40,104 @@ Los resultados responden a esa pregunta solo en parte, porque la variante densa 
 
 **Unidad de análisis.** El artículo, por indicación de la cátedra. Facilita definir relevancia, inspeccionar errores y rastrear cada resultado hasta la fuente oficial.
 
-**Tamaño.** El índice principal contiene **144 artículos**: **78** de la Ley 24.240 y **66** del Decreto 1798/94. Dentro de esos 144 hay tres identificadores espurios (`ley_24240_art_2170`, `ley_24240_art_2176`, `ley_24240_art_2325`), producto de referencias al Código Civil embebidas en el HTML. No se usan como gold.
+**Tamaño.** El índice principal contiene **144 artículos**: **78** de la Ley 24.240 y **66** del Decreto 1798/94. Dentro de esos 144 hay **cuatro** identificadores espurios (`ley_24240_art_169`, `ley_24240_art_2170`, `ley_24240_art_2176`, `ley_24240_art_2325`), producto de referencias al Código Civil / textos embebidos en el HTML. No se usan como gold.
 
 **Glosario.** El glosario propio (`data/raw/glosario.md`) tiene **10** entradas y no forma parte del índice evaluado. Se usa solo para reformular consultas en una variante aparte.
 
 **Limitaciones del corpus.** Es pequeño y de un solo dominio, por lo que no permite generalizar a otras ramas del derecho. El HTML de InfoLEG también presenta problemas de estructura: el artículo 11 de la ley existe, pero su cuerpo es residual; las qrels de garantía se apoyan en los arts. 14–16.
 
-## 5. Arquitectura y procesamiento
+## 5. Desarrollo metodológico (código y decisiones)
 
-El pipeline tiene cuatro etapas: ingesta del HTML y segmentación por artículo; construcción del índice; recuperación; y evaluación. La interfaz es una aplicación Streamlit.
+Esta sección documenta la construcción del sistema: módulos, decisiones de diseño y porqués. Scripts principales: `src/ingest.py`, `src/retrieve.py`, `src/eval_retrieval.py`, `streamlit_app.py` y `tests/test_retrieval.py`.
 
-La normalización de texto convierte a minúsculas, elimina tildes (NFD), tokeniza con expresiones alfanuméricas, aplica una lista de stopwords en español y descarta tokens de longitud 1. Cada artículo se representa con metadatos de norma, número, texto de búsqueda, puntaje y URL de fuente.
+### 5.1 Objetivo operacional y alcance
 
-La interfaz permite escribir una pregunta libre, elegir el motor (`BM25`, `Dense`, `Comparar`, `RRF`, `BM25 + glosario`), fijar `top-k` e inspeccionar cada artículo con su puntaje y enlace a InfoLEG. No incluye generación ni abstención. Hay una demo pública en Streamlit Cloud con el mismo comportamiento y backend `tfidf-fallback`.
+La pregunta aprobada exige comparar BM25 y recuperación densa sobre Ley 24.240 + Decreto 1798/94, con artículo como unidad, Recall@k y MRR, y un buscador con scores y enlaces. Decisiones explícitas:
 
-## 6. Métodos comparados
+- **Solo recuperación en la evaluación principal.** Generar con un LLM mezclaría errores de retrieval y de generación. DeepEval queda para una etapa generativa futura.
+- **Sin API de pago obligatoria.** Stack local: Python, `rank_bm25`, intento de `sentence-transformers`, scikit-learn, Streamlit.
+- **RRF como tercera variante** (inspirada en `fusion_retrieval` de RAG_Techniques), no como reemplazo del baseline.
+- **Glosario como reformulación**, no como documentos del índice de métricas (alineado al feedback de Hernán).
 
-Los cuatro métodos operan sobre el mismo índice de 144 artículos.
+### 5.2 Ingesta (`ingest.py`)
 
-**BM25.** Baseline léxico con `rank_bm25.BM25Okapi` y parámetros por defecto **k1 = 1,5**, **b = 0,75** y **epsilon = 0,25**.
+**Fuentes.** HTML oficiales InfoLEG (`ley_24240_texact.html`, `decreto_1798_94_texact.html`) con URL fijada en metadatos. Glosario propio en Markdown local.
 
-**Dense (en la práctica, TF-IDF).** Se diseñó como recuperación vectorial con `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. En el entorno medido, HuggingFace devolvió **403** al resolver la revisión del modelo y se ejecutó un *fallback* TF-IDF (`TfidfVectorizer`, n-gramas 1–2, `min_df=1`) con similitud coseno, registrado en `index_meta.json` como `tfidf-fallback`. Todo lo que sigue sobre esta variante debe leerse como resultado de TF-IDF, no de embeddings. No hay una corrida archivada con embeddings reales.
+**Extracción.** Un `HTMLParser` casero (`_TextExtractor`) ignora `script`/`style`, inserta saltos en bloques y decodifica entidades. Se probaron encodings `utf-8`, `latin-1` y `cp1252` porque InfoLEG no garantiza UTF-8 limpio. Se normaliza NFC, se reemplazan no-break spaces y se colapsan blancos. Además se escribe un `.txt` intermedio por norma para inspección humana.
 
-**RRF.** Fusión de los top-20 de BM25 y de la variante densa con Reciprocal Rank Fusion (Cormack, Clarke y Büttcher, 2009), con constante **k = 60**: cada documento suma 1/(k + rango) en cada lista. Como la variante densa es TF-IDF, esta fusión combina dos métodos léxicos y no mide complementariedad entre recuperación léxica y semántica.
+**Segmentación por artículo.** Split con lookahead sobre `ART[IÍ]CULO ⟨n⟩ [bis|ter|quater]`. Decisiones finas:
 
-**BM25 + glosario.** Misma recuperación BM25. Si el término del glosario (o todos sus tokens de más de tres caracteres) aparece en la consulta normalizada, se concatena la primera línea de la definición (hasta 180 caracteres). El índice no cambia.
+- Se aceptan sufijos *bis*/*ter*/*quater* (p. ej. art. 8 bis, 40 bis, 52 bis): sin eso, un artículo distinto pisaría al anterior.
+- Se deduplica por `chunk_id` quedándose con el cuerpo más largo (el HTML a veces repite encabezados).
+- Se descarta el art. 99 del decreto (ruido de cierre en el texto fuente).
+- IDs canónicos: `ley_24240_art_40`, `ley_24240_art_40_bis`, etc.
 
-**Efecto del fallback sobre la comparación.** Comparar BM25 con TF-IDF contrasta dos modelos léxicos, no un modelo léxico con uno semántico. La pregunta central del proyecto queda, por tanto, parcialmente abierta.
+**Campos del chunk (decisión crítica para BM25).** Cada artículo guarda `header` largo (para UI), `body`, `display`, URL, fecha y `sha1`. El campo indexable es `search_text` = `“Art. ⟨n⟩” + cuerpo`, *sin* repetir el título completo de la ley en cada documento. Si se indexara “Ley 24.240 — Defensa del Consumidor” en los 78 artículos, BM25/TF-IDF se sesgarían hacia matches triviales del título. Un test fijo (`test_search_text_does_not_repeat_full_title`) protege esa invariante; otro (`test_art40_not_overwritten_by_bis`) protege la separación 40 / 40 bis.
 
-## 7. Protocolo experimental
+**Hallazgos de calidad.** 144 artículos de norma (+10 del glosario en el JSONL, filtrados al evaluar). Cuatro ids espurios (169, 2170, 2176, 2325) por referencias al Código Civil embebidas en el HTML: no se usan como gold. El art. 11 tiene cuerpo residual; las qrels de garantía se anclan en arts. 14–16.
 
-**Conjunto de consultas.** 35 consultas: 30 con respuesta y 5 sin respuesta. Las respondibles se distribuyen así: lenguaje cotidiano (`everyday`) 12, número de artículo (`article_number`) 6, más de un artículo relevante (`multi_relevant`) 6 y definición (`definitional`) 6.
+### 5.3 Preprocesamiento léxico (`normalize` / `tokenize`)
 
-**Juicios de relevancia (qrels).** Cada consulta respondible incluye la lista de artículos relevantes y una justificación en lenguaje natural (`data/annotations/qrels.jsonl`). Todas las 35 filas tienen `type` y `rationale`. Los gold IDs existen en el índice y no apuntan al glosario.
+1. minúsculas + NFD quitando marcas diacríticas;
+2. tokens `[a-z0-9]+`;
+3. stopwords ES propias (lista corta);
+4. descarte `len(t) ≤ 1`;
+5. *sin* stemming ni lematización (baseline léxico puro, comparable y simple).
 
-**Consultas sin respuesta.** Preguntas fuera del corpus (IVA, divorcio, compraventa internacional, horarios municipales, millas aéreas). No entran en Recall ni en MRR y se analizan aparte.
+**Por qué importa.** El filtro de longitud 1 elimina dígitos 1–9. En consultas `article_number` del tipo “artículo 4 del decreto…” se pierde el ancla numérica: es un efecto de diseño del tokenizer, no un misterio del ranker. La ausencia de stemming explica pares como solidaria/solidariamente.
 
-**Procedimiento.** Todos los métodos se ejecutaron sobre las mismas consultas y el mismo índice. Las métricas están implementadas en `src/eval_retrieval.py`.
+### 5.4 Índice BM25 (`BM25Index`)
 
-## 8. Métricas de evaluación
+Se tokeniza `search_text` y se instancia `rank_bm25.BM25Okapi` con defaults (**k1 = 1,5**, **b = 0,75**, **ε = 0,25**). No se tuneó k1/b: con N = 30 qrels, tunear sobre el mismo set sería filtración. El baseline debe ser estándar y reproducible.
 
-**Recall@k** (k = 1, 3, 5, 10). Para cada consulta, proporción de artículos relevantes que aparecen entre los k primeros resultados (`|top-k ∩ relevantes| / |relevantes|`); luego se promedia sobre las 30 consultas con respuesta. No es un acierto binario.
+### 5.5 Índice “denso” y fallback declarado (`DenseIndex`)
 
-**MRR@10.** Promedio del inverso del rango del primer artículo relevante dentro de los diez primeros; vale 0 si ninguno aparece.
+**Diseño.** Cargar `paraphrase-multilingual-MiniLM-L12-v2`, encodear con `normalize_embeddings=True`, rankear por producto interno (coseno). Modelo multilingual, liviano para CPU de un TP.
 
-Recall indica cobertura y MRR indica qué tan arriba aparece el primer acierto. Las consultas sin respuesta quedan fuera de ambas métricas.
+**Ejecución.** El constructor envuelve la carga en `try/except`. Si falla (en la corrida medida: HTTP 403 al resolver el commit en HuggingFace), cae a `TfidfVectorizer(ngram_range=(1,2), min_df=1)`, normaliza L2 y rankea por coseno. El backend queda en `self.backend ∈ {sentence-transformers, tfidf-fallback}` y se persiste en `index_meta.json`. **Decisión ética de medición:** no se reporta TF-IDF como embeddings. El método se etiqueta `dense:tfidf-fallback`.
 
-## 9. Resultados
+**Por qué n-gramas 1–2.** Compromiso entre unigramas (poco contexto) y n-gramas largos (sparseness extrema en 144 docs). `min_df=1` es inevitable en colección chica.
+
+### 5.6 RRF (`rrf_fuse`)
+
+Se fusionan las listas top-20 de BM25 y dense con **k_rrf = 60**. Por cada hit se suma 1/(60 + rank). **Decisión:** pedir 20 por lista aunque el usuario pida k = 5 o 10, para que la fusión vea candidatos más allá del top corto. Si dense es TF-IDF, RRF fusiona dos señales léxicas: el experimento igual se corre porque estaba en el diseño, pero la interpretación cambia.
+
+### 5.7 Glosario: reformulación, no documento
+
+El glosario (10 entradas) se parsea en la ingesta pero `build_indexes(include_glossary=False)` lo excluye del índice de evaluación. La reformulación matchea el término completo o todos sus tokens de longitud > 3, y concatena `término: primera línea` truncada a 180 caracteres. **Por qué no indexar.** Un hit a `glosario_*` no es un artículo de la norma; contaminaría Recall/MRR. **Por qué tokens > 3.** Evita matches espurios por palabras cortas. El resultado medido fue negativo (se reporta igual, con honestidad).
+
+### 5.8 Evaluación (`eval_retrieval.py`)
+
+- Carga `qrels.jsonl`; separa answered / unanswered.
+- **Guardrail:** si algún gold empieza con `glosario_`, el script aborta.
+- Cuatro callables: BM25, dense, RRF, BM25+glosario.
+- `recall_at_k` = |top-k ∩ gold| / |gold| (proporción, no hit binario).
+- `mrr_at_k` con corte 10.
+- Agrega métricas globales y `metrics_by_query_type`.
+- `analyze_unanswered` guarda top-5 por método para las 5 sin respuesta.
+- Escribe `results/retrieval_metrics.json`. A posteriori: `retrieval_metrics_extended.json` (por consulta + bootstrap 2000) para IC.
+
+### 5.9 Anotación de qrels
+
+35 filas hechas a mano: 30 respondibles + 5 unanswered. Cada una trae `qid`, `question`, `type`, `has_answer`, `relevant_ids`, `rationale`. Tipos: *everyday* (12), *article_number* (6), *multi_relevant* (6), *definitional* (6). No hay split train/test: no se entrena un ranker. Unanswered (IVA, divorcio, CCC, horario municipal, millas) prueban fuera de dominio.
+
+### 5.10 Streamlit, tests y reproducibilidad
+
+`streamlit_app.py` cachea índices con `@st.cache_resource`, expone motores BM25 / Dense / Comparar / RRF / BM25+glosario, top-k ∈ {1,3,5,10}, muestra backend dense, disclaimer jurídico y links InfoLEG. Scores visibles (auditoría); sin generación; sin abstención. En Cloud se evitaron deps pesadas de transformers.
+
+`tests/test_retrieval.py` fija invariantes: índice solo artículos; art. 40 ≠ 40 bis; `search_text` sin título completo; art. 1 en top de “qué es un consumidor”; art. 40 en top de “responsabilidad solidaria”; reformulación de glosario expande; qrels solo con IDs existentes y sin glosario.
+
+Orden README: `ingest.py` → `retrieve.py` → `eval_retrieval.py` → `streamlit run streamlit_app.py`.
+
+## 6. Métricas de evaluación
+
+**Recall@k** (k = 1, 3, 5, 10). Proporción de artículos relevantes en el top-k; promedio sobre las 30 respondibles. No es acierto binario.
+
+**MRR@10.** Inverso del rango del primer relevante dentro del top-10; 0 si ninguno aparece.
+
+Las unanswered quedan fuera de ambas métricas.
+
+## 7. Resultados
 
 **Tabla 1.** Resultados globales sobre las 30 consultas con respuesta. Fuente: `results/retrieval_metrics.json`.
 
@@ -120,11 +169,11 @@ BM25 tiene los valores más altos en todas las columnas. Con 30 consultas, las d
 
 En lenguaje cotidiano y por número de artículo, BM25 cubre mejor que TF-IDF. En definiciones, los tres métodos quedan parejos. En casos multi-artículo, BM25 sigue adelante en cobertura; RRF se acerca en MRR.
 
-## 10. Análisis de errores y casos límite
+## 8. Análisis de errores y casos límite
 
 1. **Artículo 11 incompleto.** El HTML de InfoLEG para garantía llega incompleto. Las qrels asociadas se apoyan en los artículos 14 a 16.
 2. **Variación morfológica.** No hay stemming ni lematización. Pares como “solidariamente” y “solidaria” no coinciden en recuperación léxica. En la prueba de humo, “responsabilidad solidaria” sí recupera el art. 40 dentro del top-5, pero el riesgo permanece.
-3. **Ruido de ingesta.** Los ids `ley_24240_art_2170`, `ley_24240_art_2176` y `ley_24240_art_2325` están **dentro** de los 144 artículos. No se usan como relevantes.
+3. **Ruido de ingesta.** Los ids `ley_24240_art_169`, `ley_24240_art_2170`, `ley_24240_art_2176` y `ley_24240_art_2325` están **dentro** de los 144 artículos (cuatro, no tres). No se usan como relevantes.
 4. **Consultas sin respuesta.** En las cinco consultas fuera de corpus, el sistema siempre devolvió un top-5. Ejemplos: IVA → art. 47 del decreto; divorcio → artículos procesales; compraventa internacional → los ids espurios `2176` / `2170` / `2325`. El ranking no está vacío: es ruido plausible.
 5. **Errores concretos de BM25** (gold fuera del top-10):
    - **q02** — “El local me tiene que explicar bien qué estoy comprando?” Gold: art. 4 (deber de información). La consulta no comparte el vocabulario técnico del artículo.
@@ -133,7 +182,7 @@ En lenguaje cotidiano y por número de artículo, BM25 cubre mejor que TF-IDF. E
 
 Estos casos delimitan el alcance del experimento y orientan las mejoras.
 
-## 11. Discusión
+## 9. Discusión
 
 En este corpus, y con estas qrels, BM25 es la configuración con mejores valores. El resultado no permite concluir que la recuperación densa sea inferior, porque esa variante no se evaluó con embeddings.
 
@@ -143,7 +192,7 @@ El glosario no mejoró al baseline. Una explicación plausible, no probada aquí
 
 El trabajo mide rendimiento de recuperación. No se midieron simplicidad, interpretabilidad, latencia ni costo; por eso no se afirma una “mejor relación” entre esos factores. DeepEval, recomendado por la cátedra, no está integrado y se menciona solo en trabajo futuro.
 
-## 12. Limitaciones
+## 10. Limitaciones
 
 - La comparación con recuperación densa real no se realizó (fallback TF-IDF por HTTP 403).
 - Con 30 consultas respondibles, las diferencias pequeñas no son interpretables y no se calcularon intervalos de confianza ni pruebas de significancia.
@@ -154,7 +203,7 @@ El trabajo mide rendimiento de recuperación. No se midieron simplicidad, interp
 - Sin evaluación de generación ni del sistema extremo a extremo.
 - DeepEval no forma parte de la implementación actual.
 
-## 13. Trabajo futuro
+## 11. Trabajo futuro
 
 1. Repetir la comparación con un modelo de embeddings real y estable, para cerrar la pregunta central.
 2. Agregar normalización lingüística (stemming o lematización) y medir su efecto.
@@ -163,17 +212,17 @@ El trabajo mide rendimiento de recuperación. No se midieron simplicidad, interp
 5. Ampliar el conjunto de consultas y calcular intervalos de confianza.
 6. Si se agrega generación, evaluarla por separado, con respaldo verificable en los artículos recuperados. DeepEval, recomendado por la cátedra y aún no incorporado, podría usarse para esa etapa.
 
-## 14. Conclusiones
+## 12. Conclusiones
 
-Se construyó un buscador legal acotado y reproducible para consultas ciudadanas sobre defensa del consumidor, con el artículo como unidad de evaluación. De las cuatro configuraciones medidas, BM25 obtuvo los mejores valores (Recall@10 = 0,77; MRR@10 = 0,60), con la salvedad de que el conjunto de prueba es pequeño.
+Sobre 144 artículos y 30 consultas respondibles, BM25 obtiene los mejores valores puntuales (Recall@10 = 0,77; MRR@10 = 0,60) frente a TF-IDF, RRF y BM25+glosario. Los IC bootstrap se solapan: es una tendencia en este banco de prueba, no una superioridad estadística fuerte.
 
-El resultado sostiene a BM25 como baseline sólido en este corpus. No permite afirmar nada sobre recuperación densa con embeddings, porque esa variante se ejecutó como TF-IDF. La pregunta central queda parcialmente abierta, y se indica qué hace falta para cerrarla.
+Eso **no** cierra BM25 vs. embeddings: la variante densa cayó a `tfidf-fallback` (HTTP 403) y quedó declarada así. Queda demostrado el sistema verificable (unidad artículo, decisiones de `search_text`/tokenizer/glosario, hipótesis de RRF y glosario con lectura honesta, heterogeneidad por tipo de consulta, UI auditable con riesgo de unanswered). Implicación: en corpus chico/formal el léxico es fuerte; el gap ciudadano↔norma (q02/q05/q06) pide embeddings reales o reformulación supervisada; declarar el backend es parte del resultado. No generalizamos a otras ramas del derecho ni a generación/DeepEval. Para cerrar la pregunta original: misma unidad, mismas qrels, embeddings reales.
 
-## 15. Declaración de uso de IA
+## 13. Declaración de uso de IA
 
 Se usaron asistentes de IA y agentes de programación como apoyo en tareas de implementación, organización y redacción. El repositorio no registra proveedor ni modelo específico. Sus salidas fueron revisadas manualmente. La validación de métricas y de las qrels se mantuvo humana.
 
-## 16. Referencias
+## 14. Referencias
 
 1. Manning, C. D., Raghavan, P. y Schütze, H. (2008). *Introduction to Information Retrieval*. Cambridge University Press.
 2. Robertson, S. y Zaragoza, H. (2009). The Probabilistic Relevance Framework: BM25 and Beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389.
