@@ -1,24 +1,32 @@
-# Detección de anomalías en segmentos de señales de radio mediante modelos de clasificación supervisada
+> **Canonical paper:** `docs/latex/paper_en.tex` / `paper_es.tex` (compiled PDFs).  
+> This Markdown is a working draft. Prefer the LaTeX PDFs for delivery.  
+> Isolation Forest contrast + oral Q&A: see PDF appendix and `docs/DEFENSE_QA.md`.
+
+# Detección de anomalías en segmentos de señales de radio mediante clasificación supervisada
 
 Jesús Medina  
 Universidad de Palermo  
-Machine Learning (2026)
+Machine Learning · Prof. Ing. Marcelo Bozunovsky (2026)
 
 ## Resumen
 
-Este trabajo estudia la detección de anomalías en segmentos de señales de radio a partir de features estadísticas ya extraídas del segmento. El problema es relevante porque, en escenarios de monitoreo, la mayoría de los segmentos es normal y los eventos anómalos son minoritarios pero importantes. Se utiliza el dataset público `DSRH 2026 Selection Challenge Data`, con 1698 segmentos etiquetados y 425 segmentos sin etiqueta para predicción final. La evaluación se diseña para un escenario desbalanceado, por lo que la métrica principal es F1 sobre la clase anómala, complementada con precision, recall, PR-AUC y ROC-AUC. Se comparan un baseline trivial, una regresión logística balanceada, un Random Forest balanceado y un HistGradientBoosting. El mejor resultado en holdout lo obtiene Random Forest con **F1 = 0.9277**, **precision = 0.9747** y **recall = 0.8851**. La validación cruzada confirma resultados altos y estables, con F1 promedio cercano a 0.90. El análisis muestra que las features más importantes están asociadas a conteos de picos y variaciones derivadas de la señal. Como limitación, el dataset ya provee features agregadas y no la señal cruda completa, por lo que el trabajo se centra en clasificación supervisada sobre atributos precomputados y no en extracción directa de representación desde la forma de onda.
+Este trabajo evalúa si se pueden marcar segmentos anómalos de radio a partir de features estadísticas ya calculadas sobre cada segmento. El dataset público DSRH 2026 Selection Challenge aporta 1698 segmentos etiquetados y 425 sin etiqueta; cerca del 20% de los casos de entrenamiento son anomalías. Un clasificador que siempre predice la clase mayoritaria alcanza ~80% de accuracy y 0 de recall sobre anomalías, así que la métrica principal es F1 de la clase positiva, junto con precision, recall, PR-AUC y ROC-AUC. Se comparan un baseline trivial, regresión logística balanceada, Random Forest balanceado e HistGradientBoosting, con umbral ajustado sobre validación. En holdout, Random Forest obtiene F1 = 0,9277, precision = 0,9747 y recall = 0,8851; en validación cruzada de 5 folds el F1 medio es 0,8930. Las variables más útiles concentran conteos de picos y formas derivadas de la señal. El límite principal es que el dataset no entrega la forma de onda cruda, solo atributos agregados.
 
 ## 1. Introducción
 
-La detección de anomalías busca identificar observaciones infrecuentes o inesperadas que pueden representar fallas, eventos raros o comportamientos de interés. En señales de radio, perder un segmento anómalo puede significar descartar información valiosa o no priorizar a tiempo una revisión humana. El desafío práctico es que los datos suelen estar desbalanceados: si la mayoría de los casos es normal, un clasificador ingenuo puede lograr alta accuracy sin detectar casi ninguna anomalía.
+En monitoreo de radio la mayor parte del tráfico es normal. Las anomalías son pocas, pero perderlas cuesta: se deja pasar un evento raro o se satura al operador con revisión manual. Si el criterio de éxito es accuracy, un modelo flojo puede “ganar” sin detectar casi nada.
 
-En este contexto, el objetivo del trabajo es construir un detector de anomalías sobre segmentos de radio y responder la siguiente pregunta: **¿se puede detectar de forma confiable cuándo un segmento de señal de radio es anómalo, usando variables estadísticas del segmento, y superar un baseline simple sin perder demasiados casos raros?**
+La pregunta de este TP es concreta:
+
+> ¿Se puede detectar de forma confiable un segmento anómalo de radio usando variables estadísticas del segmento, superar un baseline simple y no perder demasiados casos raros?
+
+La hipótesis de trabajo: árboles con pesos de clase y umbral elegido por F1 superan a un baseline trivial y a un lineal simple en ese escenario desbalanceado.
 
 ## 2. Dataset
 
-Se utilizó el dataset público `DSRH 2026 Selection Challenge Data` disponible en Kaggle. Cada fila representa un segmento de señal capturado en un canal de radio. El conjunto de entrenamiento contiene **1698** filas y el conjunto de prueba **425**. La variable objetivo es `anomaly`, donde `1` indica segmento anómalo y `0` segmento normal.
+Fuente: DSRH 2026 Selection Challenge Data (Kaggle). Cada fila es un segmento de un canal de radio. Entrenamiento: 1698 filas; prueba: 425. Target: `anomaly` (1 = anómalo, 0 = normal). Hay nueve canales. Features: media, varianza, desvío, curtosis, sesgo, conteos de picos (incluye suavizados y diferencias), gaps y cocientes con duración/longitud.
 
-El dataset incluye nueve canales distintos y un conjunto de features estadísticas: media, varianza, desvío estándar, curtosis, sesgo, cantidad de picos, cantidad de picos sobre versiones suavizadas o diferenciadas, variables derivadas de gaps y relaciones entre varianza, duración y longitud. La clase positiva representa **20.44%** del entrenamiento, por lo que el problema es claramente desbalanceado.
+Distribución en train: 1351 normales y 347 anomalías (20,44%). Sin faltantes. La tasa de anomalías cambia fuerte por canal (por ejemplo CADC0890 ~75%, CADC0884 ~0%), pero el modelado no depende solo de ese campo.
 
 ![Distribución de clases en el conjunto de entrenamiento](../figures/class_distribution.png)
 
@@ -30,102 +38,81 @@ El dataset incluye nueve canales distintos y un conjunto de features estadístic
 
 ### 3.1 Preprocesamiento
 
-Se eliminaron del modelado:
+Se excluyeron `anomaly` (target) e `id` (identificador). En una pasada temprana `id` aparecía con importancia artificial; dejarlo habría sesgado la lectura del modelo. `channel` se codificó con one-hot. Las numéricas se imputaron con mediana y se estandarizaron dentro del pipeline. El escalado se ajusta solo sobre train/folds para no filtrar información al holdout.
 
-- `anomaly`, por ser la variable objetivo.
-- `id`, por ser un identificador y no una feature válida.
+### 3.2 Modelos
 
-El campo `channel` se trató como variable categórica y se codificó mediante one-hot encoding. Las variables numéricas se imputaron con la mediana y se estandarizaron cuando el modelo lo requería. No se detectaron faltantes en `train.csv`, pero se mantuvo el pipeline de imputación para dejar el proceso robusto y reproducible.
+1. DummyClassifier (`most_frequent`)
+2. LogisticRegression con `class_weight='balanced'`
+3. RandomForestClassifier con `class_weight='balanced_subsample'`, 400 árboles, `min_samples_leaf=2`
+4. HistGradientBoostingClassifier (`max_depth=6`, `learning_rate=0.05`)
 
-### 3.2 Modelos evaluados
+### 3.3 Evaluación
 
-Se compararon cuatro configuraciones:
+Split estratificado 75/25 (`random_state=42`) para comparación holdout. Validación cruzada estratificada de 5 folds para estabilidad. En modelos con probabilidad se barre el umbral en [0,05; 0,95] y se elige el que maximiza F1 de la clase anómala en validación.
 
-1. **DummyClassifier** con estrategia `most_frequent`
-2. **LogisticRegression** con `class_weight='balanced'`
-3. **RandomForestClassifier** con balanceo por submuestreo y `min_samples_leaf=2`
-4. **HistGradientBoostingClassifier**
-
-### 3.3 Protocolo de evaluación
-
-Se utilizó un split holdout estratificado de 75/25 para comparación inicial y una validación cruzada estratificada de 5 folds para comprobar estabilidad. En los modelos probabilísticos se ajustó el umbral de decisión buscando maximizar F1 sobre el conjunto de validación.
-
-Las métricas reportadas fueron:
-
-- **F1-score** sobre la clase anómala (principal)
-- precision
-- recall
-- accuracy
-- PR-AUC
-- ROC-AUC
-
-La accuracy se reporta solo como contexto, no como criterio principal, porque en un dataset desbalanceado puede resultar engañosa.
+Métricas: F1 (principal), precision, recall, accuracy (solo contexto), PR-AUC y ROC-AUC. Accuracy no decide el ranking porque el desbalance la infla.
 
 ## 4. Resultados
 
-### 4.1 Resultados holdout
+### 4.1 Holdout
 
 | Modelo | Threshold | F1 | Precision | Recall | Accuracy | PR-AUC | ROC-AUC |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Random Forest balanceado | 0.49 | **0.9277** | **0.9747** | 0.8851 | **0.9718** | 0.9709 | 0.9886 |
-| HistGradientBoosting | 0.47 | 0.9167 | 0.9506 | 0.8851 | 0.9671 | 0.9705 | **0.9906** |
-| Logistic Regression balanceada | 0.53 | 0.8786 | 0.8837 | 0.8736 | 0.9506 | 0.9224 | 0.9502 |
-| Dummy most frequent | 0.05 | 0.0000 | 0.0000 | 0.0000 | 0.7953 | 0.2047 | 0.5000 |
+| Random Forest balanceado | 0,49 | 0,9277 | 0,9747 | 0,8851 | 0,9718 | 0,9709 | 0,9886 |
+| HistGradientBoosting | 0,47 | 0,9167 | 0,9506 | 0,8851 | 0,9671 | 0,9705 | 0,9906 |
+| Logistic Regression balanceada | 0,53 | 0,8786 | 0,8837 | 0,8736 | 0,9506 | 0,9224 | 0,9502 |
+| Dummy most frequent | 0,05 | 0,0000 | 0,0000 | 0,0000 | 0,7953 | 0,2047 | 0,5000 |
 
-El baseline trivial confirma el problema del desbalance: obtiene casi 80% de accuracy pero no detecta ninguna anomalía. Los modelos supervisados superan claramente ese baseline, y Random Forest logra el mejor equilibrio global.
+Matriz de confusión del Random Forest (holdout, umbral 0,49): TN=336, FP=2, FN=10, TP=77.
+
+![Matriz de confusión del Random Forest](../figures/confusion_matrix_rf.png)
+
+![Curva ROC del Random Forest](../figures/roc_curve_rf.png)
+
+![Curva Precision-Recall del Random Forest](../figures/pr_curve_rf.png)
 
 ### 4.2 Validación cruzada
 
 | Modelo | F1 medio | F1 std | Precision media | Recall medio | PR-AUC media | ROC-AUC media |
 |---|---:|---:|---:|---:|---:|---:|
-| Random Forest balanceado | **0.8930** | 0.0146 | **0.9505** | 0.8443 | **0.9624** | **0.9871** |
-| HistGradientBoosting | 0.8839 | 0.0143 | 0.9275 | 0.8472 | 0.9585 | 0.9838 |
-| Logistic Regression balanceada | 0.8321 | 0.0182 | 0.7964 | **0.8791** | 0.9224 | 0.9600 |
+| Random Forest balanceado | 0,8930 | 0,0146 | 0,9505 | 0,8443 | 0,9624 | 0,9871 |
+| HistGradientBoosting | 0,8839 | 0,0143 | 0,9275 | 0,8472 | 0,9585 | 0,9838 |
+| Logistic Regression balanceada | 0,8321 | 0,0182 | 0,7964 | 0,8791 | 0,9224 | 0,9600 |
 
-La validación cruzada muestra que los resultados no dependen de un único split favorable. Random Forest ofrece el mejor F1 promedio, mientras que Logistic Regression conserva el recall más alto, aunque con menor precision.
+El ranking se mantiene fuera de un solo split. La logística trae más recall medio; Random Forest trae mejor F1 y precision.
 
-### 4.3 Interpretación
+### 4.3 Importancia de variables
 
-Las features más importantes del Random Forest fueron:
+Top del Random Forest (sin `id` ni `channel` en esa corrida de importancia): `n_peaks`, `diff2_peaks`, `smooth10_n_peaks`, `diff_peaks`, `len`, `kurtosis`. El patrón útil está en picos y forma local de la señal, no en un identificador ni solo en el nombre del canal.
 
-1. `n_peaks`
-2. `diff2_peaks`
-3. `smooth10_n_peaks`
-4. `diff_peaks`
-5. `len`
-6. `kurtosis`
-
-Esto sugiere que la estructura de picos y las variaciones locales de la señal son claves para distinguir anomalías. Aunque el campo `channel` presenta tasas de anomalía distintas según el canal, el rendimiento se mantuvo alto incluso sin usarlo, lo que indica que el modelo aprende patrones más allá de esa variable.
+![Importancia de features del Random Forest](../figures/feature_importance_rf.png)
 
 ## 5. Discusión
 
-Los resultados apoyan la hipótesis inicial: modelos basados en árboles y un ajuste de umbral razonable superan ampliamente a un baseline trivial en un problema desbalanceado. Además, el uso de F1 como métrica principal fue correcto, ya que accuracy por sí sola habría ocultado el fracaso del baseline.
+El baseline con ~80% de accuracy y recall 0 deja claro por qué F1 manda aquí. Random Forest, con umbral ~0,49, deja pocas falsas alarmas (2) y atrapa 77 de 87 anomalías del holdout. Eso encaja con un filtro de priorización: el operador revisa una cola corta de segmentos sospechosos.
 
-Desde una perspectiva operativa, el sistema puede funcionar como filtro inicial para revisión humana. No reemplaza un experto ni afirma detectar todas las anomalías posibles, pero sí reduce el espacio de búsqueda y prioriza casos sospechosos.
+Sacar `id` fue una decisión de validez, no cosmética. Si un identificador “explica” el target, el paper miente sobre qué aprendió el modelo.
 
-También hubo una decisión metodológica importante: excluir `id` del modelado. En una primera pasada, ese identificador aparecía con importancia artificialmente alta, lo que habría contaminado la interpretación. Este ajuste fue necesario para mantener validez experimental.
+Una corrida auxiliar sin `channel` mantuvo F1 alto en CV, así que el desempeño no es solo memorizar tasas por canal.
 
 ## 6. Limitaciones
 
-El trabajo tiene varias limitaciones:
-
-1. El dataset ya viene resumido en features estadísticas; no se trabajó con la señal cruda.
-2. No se realizaron búsquedas extensivas de hiperparámetros.
-3. El conjunto de prueba no tiene etiquetas públicas, por lo que la evaluación formal se apoyó en holdout y validación cruzada sobre entrenamiento.
-4. El problema se abordó como clasificación supervisada, no como anomaly detection puramente no supervisado.
+1. Solo hay features agregadas; no se modela la forma de onda cruda.
+2. No hubo búsqueda amplia de hiperparámetros.
+3. El `test.csv` público no trae etiquetas; la evaluación formal es holdout + CV sobre train.
+4. El enfoque es clasificación supervisada, no detección no supervisada pura.
+5. N de entrenamiento es moderado (1698); los IC por fold se resumen con media/std, no con bootstrap.
 
 ## 7. Conclusiones
 
-Se logró construir un detector de anomalías confiable sobre segmentos de señales de radio usando clasificación supervisada. El mejor modelo fue Random Forest balanceado, con F1 de 0.9277 en holdout y F1 promedio de 0.8930 en validación cruzada. El trabajo muestra que, aun con features estadísticas simples, es posible detectar una proporción alta de anomalías con muy pocos falsos positivos.
+Sobre DSRH, con features estadísticas y métricas orientadas a desbalance, Random Forest balanceado es el mejor compromiso medido (F1 holdout 0,9277; F1 CV 0,8930). El valor práctico es priorizar revisión humana de segmentos raros sin depender de accuracy.
 
-Como trabajo futuro, sería valioso explorar:
-
-- modelos no supervisados o semi-supervisados,
-- ajuste sistemático de hiperparámetros,
-- extracción de features sobre señal cruda,
-- y análisis específico por canal o por familia de canales.
+Trabajo futuro razonable: Isolation Forest u otros no supervisados como contraste, tuneo sistemático, features sobre señal cruda si aparece el dataset, y análisis de errores por canal.
 
 ## Referencias
 
-1. Kevin Obote. *DSRH 2026 Selection Challenge Data*. Kaggle. <https://www.kaggle.com/datasets/kevinobot3/dsrh-2026-selection-challenge>
-2. Pedregosa, F. et al. (2011). *Scikit-learn: Machine Learning in Python*. Journal of Machine Learning Research.
+1. Kevin Obote. *DSRH 2026 Selection Challenge Data*. Kaggle. https://www.kaggle.com/datasets/kevinobot3/dsrh-2026-selection-challenge
+2. Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+3. Breiman, L. (2001). Random Forests. *Machine Learning*, 45(1), 5–32.
+4. Saito, T., & Rehmsmeier, M. (2015). The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary Classifiers on Imbalanced Datasets. *PLOS ONE*, 10(3), e0118432.

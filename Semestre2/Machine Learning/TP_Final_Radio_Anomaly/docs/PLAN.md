@@ -132,26 +132,26 @@ Estructura del paper (consigna):
 ## 8. Cronograma de trabajo
 
 ### Etapa A — Datos y pregunta (primero)
-- [ ] Descargar dataset y diccionario
-- [ ] EDA inicial
-- [ ] Confirmar desbalance y métrica principal
-- [ ] Congelar pregunta de investigación y alcance
+- [x] Descargar dataset y diccionario
+- [x] EDA inicial
+- [x] Confirmar desbalance y métrica principal
+- [x] Congelar pregunta de investigación y alcance
 
 ### Etapa B — Baselines
-- [ ] Split estratificado
-- [ ] Baseline trivial + logística
-- [ ] Tabla de métricas inicial
+- [x] Split estratificado
+- [x] Baseline trivial + logística
+- [x] Tabla de métricas inicial
 
 ### Etapa C — Modelos y desbalance
-- [ ] Random Forest / boosting
-- [ ] Pesos de clase y ajuste de umbral
-- [ ] Comparación justa entre modelos
+- [x] Random Forest / boosting
+- [x] Pesos de clase y ajuste de umbral
+- [x] Comparación justa entre modelos
 
 ### Etapa D — Análisis y paper
-- [ ] Errores (FP/FN) e importancia de variables
-- [ ] Figuras y tablas finales
-- [ ] Redacción del artículo PDF
-- [ ] Revisión de coherencia problema ↔ método ↔ resultados
+- [x] Errores (FP/FN) e importancia de variables
+- [x] Figuras y tablas finales (EDA + confusion/ROC/PR/importance)
+- [x] Redacción del artículo PDF (Markdown humanizado + LaTeX)
+- [x] Revisión de coherencia problema ↔ método ↔ resultados
 
 ## 9. Riesgos
 
