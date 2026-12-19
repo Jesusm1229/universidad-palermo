@@ -87,9 +87,17 @@ La segunda: “artículo 4 del decreto 1798/94”. En el promedio de `article_nu
 
 Sin red, abro `src/retrieve.py` y `src/eval_retrieval.py`. `DenseIndex` intenta MiniLM y, si falla, deja el fallback escrito. El eval escribe el JSON global y el extended con el bootstrap.
 
-### 7. Qué miden Recall y MRR (~1 min)
+### 7. Qué miden Recall y MRR (~1,5–2 min)
 
-Recall@k es la fracción del gold que cayó en los primeros k. Un solo artículo gold en el top 10 da 1. Dos artículos gold y uno solo en el top 10 da 0,5. MRR@10 mira el primero: rango 3 da 1/3; si no aparece en el top 10, da 0. Promedio las 30 consultas respondibles. El corte de MRR es 10, el mismo pool que Recall@10.
+Gold es el artículo (o los artículos) que anoté como correctos para esa pregunta. Ejemplo: “compré un televisor y quiero saber si la ley me considera consumidor” → gold = artículo 1.
+
+Recall@k es la fracción del gold que cayó en los primeros k resultados. Un solo artículo gold y está en el top 10 → Recall@10 = 1. Dos artículos gold y solo uno entró al top 10 → Recall@10 = 0,5. Mide cuánto del gold recuperé, no si quedó primero.
+
+MRR es Mean Reciprocal Rank: promedio del rango recíproco. “Rango recíproco” es uno dividido el puesto del primer gold. “Mean” es el promedio de eso sobre las consultas. MRR@10 mira solo el primer gold, y solo si aparece en el top 10.
+
+Busco en qué puesto aparece el primer artículo correcto y el score de esa pregunta es uno dividido ese puesto. Si está primero → 1/1 = 1. Si está segundo → 1/2 = 0,5. Si está tercero → 1/3 ≈ 0,33 (rango 3 quiere decir: hay dos artículos delante que no son el gold, y el correcto es el tercero de la lista). Si no aparece en el top 10 → 0. Ejemplo: el ranking sale art. 3, art. 52, art. 1, y el gold era art. 1 → puesto 3 → MRR de esa pregunta = 1/3.
+
+Después promedio esas 30 consultas respondibles. Ese promedio es el MRR@10 del método. El corte es 10, el mismo pool que Recall@10. En la corrida, BM25 da MRR@10 ≈ 0,60: en promedio el primer gold no siempre es el primero, pero suele estar arriba.
 
 Las uso juntas. Un MRR alto con Recall bajo es “cuando aparece, aparece arriba, y a veces falta parte del gold”. Un Recall alto con MRR bajo es “está en el top 10, y no primero”.
 
@@ -139,7 +147,7 @@ El PDF está en `docs/PAPER.pdf`. El código, en el repo público. La demo, en S
 
 ## Si piden la fórmula
 
-Recall@k es la parte del gold que está en los primeros k. MRR@k es 1 dividido el rango del primer gold, o 0 si no está en el top k. El promedio es sobre las 30 consultas con respuesta. Son las métricas usuales de recuperación. Acá el “documento relevante” es un artículo anotado.
+Recall@k = |top-k ∩ gold| / |gold|. MRR = Mean Reciprocal Rank. MRR@k = promedio de (1 / puesto del primer gold), o 0 si no está en el top k. Rango 3 = el gold correcto es el tercer resultado → 1/3. El promedio es sobre las 30 consultas con respuesta. Acá el documento relevante es un artículo anotado en las qrels.
 
 ---
 
